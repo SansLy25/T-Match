@@ -23,6 +23,13 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_SECONDS: int = 3600
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
+    MINIO_ENDPOINT: str
+    MINIO_ROOT_USER: str
+    MINIO_ROOT_PASSWORD: str
+    MINIO_BUCKET: str
+    MINIO_HOST: str
+    HOST_NAME: str
+
     @property
     def database_url(self) -> SecretStr:
         return SecretStr(

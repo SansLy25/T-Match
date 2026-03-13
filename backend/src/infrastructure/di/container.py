@@ -6,6 +6,7 @@ from src.infrastructure.di.providers import (
     PasswordHasherProvider,
     PostgresProvider,
     QueryProvider,
+    S3Provider,
     TokenServiceProvider,
     UnitOfWorkProvider,
 )
@@ -18,6 +19,7 @@ def create_container() -> AsyncContainer:
         PasswordHasherProvider(),
         PostgresProvider(),
         QueryProvider(),
+        S3Provider(),
         TokenServiceProvider(),
         UnitOfWorkProvider(),
     )
