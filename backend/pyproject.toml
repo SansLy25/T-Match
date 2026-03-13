@@ -24,4 +24,68 @@ dev = [
     "hypothesis>=6.151.9",
     "pytest>=9.0.2",
     "pytest-asyncio>=1.3.0",
+    "ruff>=0.15.6",
 ]
+
+
+[tool.ruff]
+target-version = "py312"
+exclude = ["venv", ".venv", ".env"]
+
+line-length = 120
+lint.select = ["ALL"]
+lint.ignore = [
+    # modules
+    "DJ",         # django
+    # specific rules
+    "COM",        # flake8-commas
+    "D100",       # ignore missing docs
+    "D101",
+    "D102",
+    "D103",
+    "D104",
+    "D105",
+    "D106",
+    "D107",
+    "D203",
+    "D212",
+    "D213",
+    "D400",
+    "FBT001",
+    "D415",
+    "G004",
+    "TRY003",     # external messages in exceptions are too verbose
+    "TD002",
+    "TD003",
+    "FIX002",     # too verbose descriptions of todos
+    "F821",
+    "BLE001",
+    "S101",       # prohibited assert statement
+    "ARG001",     # unused function argument
+    "ANN401",     # disallow Any type
+    "RUF001",     # string contrains ambigious o
+    "RUF002",     # other ambigious cyrillic symbols in string
+    "RUF003",     # yet another ambigious cyrillic symbol warning
+    "PLR0913",    # too many arguments in function signature
+    "TC001",      # type-checking imports (false positive for pydantic)
+    "TC002",
+    "TC003",
+]
+format.skip-magic-trailing-comma = false
+
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = [
+    "INP001",    # Missing __init__.py
+    "S105",      # Possible hardcoded password
+    "S106",      # Possible hardcoded password assigned to func argument
+    "S107",      # Possible hardcoded password assigned to func default
+    "PLR2004",   # Magic value used in comparison
+    "ANN",       # Type annotations
+    "PLC0415",   # Local imports in test helpers are common pattern here
+]
+"src/infrastructure/persistence/postgres/migrations/*" = [
+    "INP001",    # Missing __init__.py
+    "N999"       # Invalid module name (dashes in migrations)
+]
+
