@@ -16,10 +16,11 @@ class SqlAlchemyRefreshTokenRepository(RefreshTokenRepository):
 
     async def add(self, token: RefreshToken) -> None:
         model = refresh_token_entity_to_model(token)
-        merged = await self._session.merge(model)
+        self._session.add(model)
+        await self._session.flush()
 
         if token.id is None:
-            token.id = str(merged.id)
+            token.id = model.id
 
     async def get_by_token_hash(self, token_hash: str) -> RefreshToken | None:
         stmt = select(RefreshTokenModel).where(RefreshTokenModel.token_hash == token_hash)

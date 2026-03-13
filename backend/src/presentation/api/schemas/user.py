@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field, HttpUrl
+from pydantic import BaseModel, EmailStr, Field
 from uuid import UUID
 
 
@@ -6,7 +6,7 @@ class UserCreateSchema(BaseModel):
     first_name: str = Field(..., min_length=2, max_length=50)
     second_name: str = Field(..., min_length=2, max_length=50)
     email: EmailStr
-    avatar_file_key: HttpUrl | None = Field(default=None)
+    avatar_file_key: str
     password: str = Field(..., min_length=8)
 
 

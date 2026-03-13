@@ -16,10 +16,11 @@ class SqlAlchemyUserRepository:
 
     async def add(self, user: User) -> None:
         model = user_entity_to_model(user)
-        merged = await self._session.merge(model)
+        self._session.add(model)
+        await self._session.flush()
 
         if user.id is None:
-            user.id = UserId(merged.id)
+            user.id = UserId(model.id)
 
     async def get_by_id(self, user_id: UserId) -> User | None:
         result = await self._session.scalar(
