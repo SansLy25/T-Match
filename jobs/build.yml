@@ -1,0 +1,23 @@
+build_images:
+  image:
+    name: moby/buildkit:rootless
+    entrypoint: [""]
+  stage: build
+  variables:
+    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
+    IMAGE_TAG: latest
+    BACKEND_IMAGE_NAME: $CI_REGISTRY_IMAGE/backend:prod
+    BACKEND_CACHE_IMAGE: $CI_REGISTRY_IMAGE/backend:cache
+  before_script:
+    - mkdir -p ~/.docker
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > ~/.docker/config.json
+  script:
+    - |
+      buildctl-daemonless.sh build \
+        --frontend dockerfile.v0 \
+        --local context=backend \
+        --local dockerfile=backend \
+        --output type=image,name=$BACKEND_IMAGE_NAME,push=true \
+        --opt platform=linux/amd64 \
+        --export-cache type=registry,ref=$BACKEND_CACHE_IMAGE \
+        --import-cache type=registry,ref=$BACKEND_CACHE_IMAGE 

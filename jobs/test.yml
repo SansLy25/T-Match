@@ -1,0 +1,58 @@
+---
+uv_install:
+  stage: build
+  image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
+  variables:
+    UV_CACHE_DIR: backend/.venv/
+    UV_VERSION: "0.5"
+    PYTHON_VERSION: "3.12"
+    BASE_LAYER: bookworm-slim
+    # GitLab CI creates a separate mountpoint for the build directory,
+    # so we need to copy instead of using hard links.
+    UV_LINK_MODE: copy
+    GIT_CLEAN_FLAGS: none
+  cache:
+  - key:
+      files:
+        - backend/uv.lock
+    paths:
+      - $UV_CACHE_DIR
+  script:
+    - cd backend
+    - uv sync --locked --group test
+    - uv cache prune --ci
+  artifacts:
+    paths:
+      - backend/.venv/
+    expire_in: 1h
+
+tests:
+  image: python:3.12-slim-bookworm
+  services:
+    - docker:24-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  needs:
+    - job: uv_install
+      artifacts: true
+  before_script:
+    - apt-get update
+    - apt-get install -y docker.io docker-compose-plugin
+    - docker compose -f docker-compose.test.yml up -d
+    - cp $TEST_ENV_FILE backend/.test.env
+    - cd backend
+    - source .venv/bin/activate
+  script:
+    - pytest --cov=src --junitxml=report.xml --cov-report=term --cov-report=xml:coverage.xml ./tests
+  after_script:
+    - docker compose -f docker-compose.test.yml down
+  coverage: '/TOTAL\s+\d+\s+\d+\s+(\d+%)/'
+  artifacts:
+    paths:
+      - backend/coverage.xml
+    reports:
+      junit: backend/report.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: backend/coverage.xml

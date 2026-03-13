@@ -1,0 +1,14 @@
+include:
+  - template: Security/Secret-Detection.gitlab-ci.yml
+  - local: jobs/test.yml
+  - local: jobs/build.yml
+
+stages:
+  # - lint
+  - test
+  - build
+  - trigger
+
+
+variables:
+  SECRET_DETECTION_ENABLED: 'false'
