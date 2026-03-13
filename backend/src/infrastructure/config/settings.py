@@ -2,7 +2,7 @@ from pathlib import Path
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-PATH = Path(__file__).parent.parent.parent.parent
+PATH = Path(__file__).parent.parent.parent.parent.parent
 
 
 class Settings(BaseSettings):
@@ -26,9 +26,9 @@ class Settings(BaseSettings):
     @property
     def database_url(self) -> SecretStr:
         return SecretStr(
-            f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD.get_secret_value()}"
+            f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD.get_secret_value()}" +
             f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
         )
 
 
-settings = Settings()
+settings = Settings()  # pyright: ignore[reportCallIssue]

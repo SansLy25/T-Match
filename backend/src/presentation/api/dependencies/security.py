@@ -1,7 +1,7 @@
 import logging
 from typing import Annotated
 
-from dishka.integrations.fastapi import FromDishka
+from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
+@inject
 async def get_current_user_id(
     token_service: FromDishka[TokenService],
     auth: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
