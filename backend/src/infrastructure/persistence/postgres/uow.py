@@ -47,7 +47,7 @@ def _raise_for_integrity(exc: IntegrityError) -> None:
 
 class SqlAlchemyUnitOfWork(UnitOfWork):
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
-        self._session_factory = session_factory
+        self._session_factory: async_sessionmaker[AsyncSession] = session_factory
         self._session: AsyncSession | None = None
 
     @property
@@ -58,7 +58,7 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
         return self._session
 
     async def __aenter__(self) -> Self:
-        self._session = self._session_factory()
+        self._session: AsyncSession = self._session_factory()
         self.users = SqlAlchemyUserRepository(self._session)
         self.refresh_tokens = SqlAlchemyRefreshTokenRepository(self._session)
         return self
