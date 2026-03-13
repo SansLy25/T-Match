@@ -23,7 +23,7 @@ async def get_current_user_id(
             detail="Not authenticated",
             headers={"WWW-Authenticate": "Bearer"},
         )
-        
+
     user_id = token_service.verify_access_token(auth.credentials)
     if user_id is None:
         raise HTTPException(
@@ -31,7 +31,7 @@ async def get_current_user_id(
             detail="Invalid or expired token",
             headers={"WWW-Authenticate": "Bearer"},
         )
-        
+
     return user_id
 
 

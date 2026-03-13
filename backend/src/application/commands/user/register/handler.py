@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, UTC
+from datetime import UTC, datetime, timedelta
 
 from src.application.commands.user.register.dto import RegisterUserInput, RegisterUserOutput
 from src.application.interfaces.password_hasher import PasswordHasher
@@ -25,7 +25,7 @@ class RegisterUserUsecase:
 
     async def execute(self, dto: RegisterUserInput) -> RegisterUserOutput:
         hashed_password = self._password_hasher.hash(dto.password)
-        
+
         user = User(
             id=None,  # type: ignore
             first_name=dto.first_name,

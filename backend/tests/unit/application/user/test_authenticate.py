@@ -1,13 +1,10 @@
-import pytest
 from unittest.mock import MagicMock
-from uuid6 import uuid7
+
+import pytest
 
 from src.application.commands.user.authenticate.dto import AuthenticateInput, AuthenticateOutput
 from src.application.commands.user.authenticate.handler import AuthenticateUsecase
-from src.domain.common.value_objects.hashed_string import HashedString
-from src.domain.user.entities.user import User
 from src.domain.user.exceptions import InvalidCredentialsError, UserNotFoundError
-from src.domain.user.value_objects.user_id import UserId
 from tests.unit.application.fixtures import make_user, mock_uow
 
 pytestmark = pytest.mark.asyncio
@@ -16,7 +13,7 @@ class TestAuthenticateUsecase:
     async def test_success(self) -> None:
         user = make_user()
         user_id = user.id
-        
+
         uow = mock_uow()
         uow.users.get_by_email.return_value = user
 
@@ -64,7 +61,7 @@ class TestAuthenticateUsecase:
 
     async def test_invalid_password(self) -> None:
         user = make_user()
-        
+
         uow = mock_uow()
         uow.users.get_by_email.return_value = user
 

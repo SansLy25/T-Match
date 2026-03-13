@@ -3,18 +3,14 @@ from fastapi import APIRouter, HTTPException, status
 
 from src.application.commands.user.authenticate.dto import AuthenticateInput
 from src.application.commands.user.authenticate.handler import AuthenticateUsecase
-from src.application.commands.user.refresh_token.dto import RefreshTokenInput
-from src.application.commands.user.refresh_token.handler import RefreshTokenUsecase
 from src.application.commands.user.register.dto import RegisterUserInput
 from src.application.commands.user.register.handler import RegisterUserUsecase
 from src.domain.user.exceptions import (
     InvalidCredentialsError,
-    InvalidRefreshTokenError,
     UserAlreadyExistsError,
     UserNotFoundError,
 )
 from src.presentation.api.schemas.user import (
-    RefreshTokenSchema,
     TokenReadSchema,
     UserCreateSchema,
     UserLoginSchema,

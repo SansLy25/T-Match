@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, UTC
+from datetime import UTC, datetime, timedelta
 
 from src.application.commands.user.refresh_token.dto import RefreshTokenInput, RefreshTokenOutput
 from src.application.interfaces.token_service import TokenService
@@ -29,7 +29,7 @@ class RefreshTokenUsecase:
             token_entity = await uow.refresh_tokens.get_by_token_hash(dto.refresh_token)
             if token_entity is None or token_entity.is_revoked:
                 raise InvalidRefreshTokenError("Token is invalid or revoked")
-            
+
             if token_entity.expires_at < datetime.now(UTC):
                 raise InvalidRefreshTokenError("Token has expired")
 

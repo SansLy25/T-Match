@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, UTC
+from datetime import UTC, datetime, timedelta
 
 from src.application.commands.user.authenticate.dto import AuthenticateInput, AuthenticateOutput
 from src.application.interfaces.password_hasher import PasswordHasher

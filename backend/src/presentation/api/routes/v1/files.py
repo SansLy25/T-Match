@@ -1,4 +1,4 @@
-from dishka.integrations.fastapi import DishkaRoute, FromDishka, inject
+from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, status
 
 from src.application.interfaces.s3_service import S3ServiceInterface

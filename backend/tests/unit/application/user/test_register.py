@@ -1,8 +1,7 @@
-import pytest
 from unittest.mock import MagicMock
+
+import pytest
 from uuid6 import uuid7
-from datetime import UTC
-from dirty_equals import IsNow
 
 from src.application.commands.user.register.dto import RegisterUserInput, RegisterUserOutput
 from src.application.commands.user.register.handler import RegisterUserUsecase
@@ -16,11 +15,11 @@ pytestmark = pytest.mark.asyncio
 class TestRegisterUserUsecase:
     async def test_success(self) -> None:
         uow = mock_uow()
-        
+
         assigned_id = UserId(uuid7())
         def save_assign_id(user: User) -> None:
             user.id = assigned_id
-            
+
         uow.users.add.side_effect = save_assign_id
 
         password_hasher = MagicMock()
@@ -37,7 +36,7 @@ class TestRegisterUserUsecase:
             access_token_expire_seconds=3600,
             refresh_token_expire_days=30,
         )
-        
+
         dto = RegisterUserInput(
             first_name="First",
             second_name="Second",

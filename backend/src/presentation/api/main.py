@@ -5,7 +5,6 @@ from dishka.integrations.fastapi import setup_dishka
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
-from src.infrastructure.config.settings import settings
 from src.infrastructure.di.container import create_container
 from src.infrastructure.s3.engine import init_s3
 from src.presentation.api.error_handlers import base_error_handler, validation_error_handler
@@ -20,12 +19,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
 def create_app() -> FastAPI:
     application = FastAPI(root_path="/api", debug=True, lifespan=lifespan)
-    
+
     application.add_exception_handler(BaseError, base_error_handler)  # type: ignore
     application.add_exception_handler(RequestValidationError, validation_error_handler)  # type: ignore
-    
+
     application.include_router(v1_router)
-    
+
     return application
 
 

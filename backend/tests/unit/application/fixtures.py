@@ -1,9 +1,10 @@
 from unittest.mock import AsyncMock, MagicMock
+
 from uuid6 import uuid7
 
 from src.application.interfaces.uow import UnitOfWork
-from src.domain.user.entities.user import User
 from src.domain.common.value_objects.hashed_string import HashedString
+from src.domain.user.entities.user import User
 from src.domain.user.value_objects.user_id import UserId
 
 
@@ -30,8 +31,8 @@ def mock_uow() -> MagicMock:
     uow.refresh_tokens = AsyncMock()
     uow.commit = AsyncMock()
     uow.rollback = AsyncMock()
-    
+
     uow.__aenter__ = AsyncMock(return_value=uow)
     uow.__aexit__ = AsyncMock(return_value=None)
-    
+
     return uow

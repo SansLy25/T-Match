@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
-import re
 
 from email_validator import EmailNotValidError, validate_email
+
 from src.domain.common.base import BaseEntity
 from src.domain.user.exceptions import InvalidUserDataError
 
