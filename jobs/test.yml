@@ -38,8 +38,9 @@ tests:
       artifacts: true
   before_script:
     - apt-get update
-    - apt-get install -y docker.io docker-compose-plugin
-    - docker compose -f docker-compose.test.yml up -d
+    - apt-get install -y docker.io curl
+    - curl -SL https://github.com/docker/compose/releases/download/v2.27.0/docker-compose-linux-x86_64 -o /usr/local/bin/docker-compose
+    - chmod +x /usr/local/bin/docker-compose
     - cp $TEST_ENV_FILE backend/.test.env
     - cd backend
     - source .venv/bin/activate
