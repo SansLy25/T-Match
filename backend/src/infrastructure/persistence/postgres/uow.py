@@ -1,0 +1,85 @@
+import re
+from collections.abc import Mapping
+from typing import Any, Self, cast
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from src.domain.common.exceptions import AlreadyExistsError
+from src.domain.user.exceptions import UserEmailAlreadyExistsError, UserNameAlreadyExistsError
+from src.infrastructure.persistence.postgres.repositories.refresh_token import SqlAlchemyRefreshTokenRepository
+from src.infrastructure.persistence.postgres.repositories.user import SqlAlchemyUserRepository
+
+_CONSTRAINT_MAP: dict[str, tuple[type[AlreadyExistsError], str]] = {
+    "uq_users_email": (UserEmailAlreadyExistsError, "email"),
+    "uq_users_username": (UserNameAlreadyExistsError, "username"),
+}
+
+
+def _extract_param(exc: IntegrityError, param_key: str) -> str:
+    if isinstance(exc.params, dict):
+        params: Mapping[str, Any] = cast("Mapping[str, Any]", exc.params)
+        return str(params.get(param_key, "unknown"))
+
+    detail = str(exc.orig) if exc.orig else str(exc)
+    match = re.search(rf"\({param_key}\)=\(([^)]+)\)", detail)
+    if match:
+        return match.group(1)
+
+    return "unknown"
+
+
+def _raise_for_integrity(exc: IntegrityError) -> None:
+    detail = str(exc.orig) if exc.orig else str(exc)
+    for constraint_name, (error_cls, param_key) in _CONSTRAINT_MAP.items():
+        if constraint_name in detail:
+            value = _extract_param(exc, param_key)
+            msg = f"Already exists: {value}"
+            raise error_cls(msg, value=value) from exc
+    raise exc
+
+
+class SqlAlchemyUnitOfWork:
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        self._session_factory = session_factory
+        self._session: AsyncSession | None = None
+
+    @property
+    def session(self) -> AsyncSession:
+        if self._session is None:
+            msg = "UnitOfWork is not entered. Use 'async with uow:' first."
+            raise RuntimeError(msg)
+        return self._session
+
+    async def __aenter__(self) -> Self:
+        self._session = self._session_factory()
+        self.users = SqlAlchemyUserRepository(self._session)
+        self.refresh_tokens = SqlAlchemyRefreshTokenRepository(self._session)
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: object,
+    ) -> None:
+        if exc_val is not None:
+            await self._session.rollback()
+        await self._session.close()
+
+    async def flush(self) -> None:
+        try:
+            await self._session.flush()
+        except IntegrityError as exc:
+            await self._session.rollback()
+            _raise_for_integrity(exc)
+
+    async def commit(self) -> None:
+        try:
+            await self._session.commit()
+        except IntegrityError as exc:
+            await self._session.rollback()
+            _raise_for_integrity(exc)
+
+    async def rollback(self) -> None:
+        await self._session.rollback()

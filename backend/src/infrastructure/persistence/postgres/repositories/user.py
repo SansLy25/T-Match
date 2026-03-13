@@ -1,0 +1,34 @@
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.domain.user.entities.user import User
+from src.domain.user.value_objects.user_id import UserId
+from src.infrastructure.persistence.postgres.mappers.user import (
+    user_entity_to_model,
+    user_model_to_entity,
+)
+from src.infrastructure.persistence.postgres.models.user import UserModel
+
+
+class SqlAlchemyUserRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def add(self, user: User) -> None:
+        model = user_entity_to_model(user)
+        merged = await self._session.merge(model)
+
+        if user.id is None:
+            user.id = UserId(merged.id)
+
+    async def get_by_id(self, user_id: UserId) -> User | None:
+        result = await self._session.scalar(
+            select(UserModel).where(UserModel.id == user_id.value)
+        )
+        return user_model_to_entity(result) if result else None
+
+    async def get_by_email(self, email: str) -> User | None:
+        result = await self._session.scalar(
+            select(UserModel).where(UserModel.email == email)
+        )
+        return user_model_to_entity(result) if result else None
