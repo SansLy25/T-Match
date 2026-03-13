@@ -27,11 +27,14 @@ class RegisterUserUsecase:
         hashed_password = self._password_hasher.hash(dto.password)
 
         user = User(
-            id=None,  # type: ignore
+            id=None,  # pyright: ignore
             first_name=dto.first_name,
             second_name=dto.second_name,
+            gender=dto.gender,
+            in_bank_id=dto.in_bank_id,
             email=dto.email,
-            avatar_file_key=dto.avatar_file_key,
+            description=dto.description,
+            photo_file_keys=dto.photo_file_keys,
             hashed_password=hashed_password,
         )
 
@@ -42,6 +45,7 @@ class RegisterUserUsecase:
 
         async with self._uow as uow:
             await uow.users.add(user)
+            await uow.flush()
 
             access_token = self._token_service.create_access_token(
                 user.id, access_token_delta
@@ -66,5 +70,6 @@ class RegisterUserUsecase:
             first_name=user.first_name,
             second_name=user.second_name,
             email=user.email,
-            avatar_file_key=user.avatar_file_key,
+            description=user.description,
+            photo_file_keys=user.photo_file_keys,
         )

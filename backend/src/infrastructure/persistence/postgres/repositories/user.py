@@ -17,8 +17,6 @@ class SqlAlchemyUserRepository:
     async def add(self, user: User) -> None:
         model = user_entity_to_model(user)
         self._session.add(model)
-        await self._session.flush()
-
         if user.id is None:
             user.id = UserId(model.id)
 
@@ -33,3 +31,7 @@ class SqlAlchemyUserRepository:
             select(UserModel).where(UserModel.email == email)
         )
         return user_model_to_entity(result) if result else None
+
+    async def update(self, user: User) -> None:
+        model = user_entity_to_model(user)
+        await self._session.merge(model)

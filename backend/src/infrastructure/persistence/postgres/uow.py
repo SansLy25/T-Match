@@ -5,14 +5,20 @@ from typing import Any, Self, cast
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from src.application.interfaces.uow import UnitOfWork
 from src.domain.common.exceptions import AlreadyExistsError
-from src.domain.user.exceptions import UserEmailAlreadyExistsError, UserNameAlreadyExistsError
+from src.domain.user.exceptions import (
+    RefreshTokenAlreadyExistsError,
+    UserEmailAlreadyExistsError,
+    UserNameAlreadyExistsError,
+)
 from src.infrastructure.persistence.postgres.repositories.refresh_token import SqlAlchemyRefreshTokenRepository
 from src.infrastructure.persistence.postgres.repositories.user import SqlAlchemyUserRepository
 
 _CONSTRAINT_MAP: dict[str, tuple[type[AlreadyExistsError], str]] = {
     "uq_users_email": (UserEmailAlreadyExistsError, "email"),
     "uq_users_username": (UserNameAlreadyExistsError, "username"),
+    "uq_refresh_tokens_token_hash": (RefreshTokenAlreadyExistsError, "token_hash"),
 }
 
 
@@ -39,7 +45,7 @@ def _raise_for_integrity(exc: IntegrityError) -> None:
     raise exc
 
 
-class SqlAlchemyUnitOfWork:
+class SqlAlchemyUnitOfWork(UnitOfWork):
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
         self._session_factory = session_factory
         self._session: AsyncSession | None = None

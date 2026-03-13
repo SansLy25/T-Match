@@ -13,3 +13,6 @@ class UserRepository(Protocol):
 
     async def get_by_email(self, email: str) -> User | None:
         pass
+
+    async def update(self, user: User) -> None:
+        pass

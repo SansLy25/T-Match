@@ -5,22 +5,29 @@ from uuid6 import uuid7
 from src.application.interfaces.uow import UnitOfWork
 from src.domain.common.value_objects.hashed_string import HashedString
 from src.domain.user.entities.user import User
+from src.domain.user.enums import Gender
 from src.domain.user.value_objects.user_id import UserId
 
 
 def make_user(
     first_name: str = "Test",
     second_name: str = "User",
+    gender: Gender = Gender.MALE,
+    in_bank_id: str = "123456",
     email: str = "test@example.com",
-    avatar_file_key: str | None = None,
+    description: str | None = None,
+    photo_file_keys: list[str] | None = None,
     hashed_password: str = "hashed",
 ) -> User:
     return User(
         id=UserId(uuid7()),
         first_name=first_name,
         second_name=second_name,
+        gender=gender,
+        in_bank_id=in_bank_id,
         email=email,
-        avatar_file_key=avatar_file_key,
+        description=description,
+        photo_file_keys=photo_file_keys,
         hashed_password=HashedString(hashed_password),
     )
 

@@ -7,6 +7,7 @@ from src.application.commands.user.register.dto import RegisterUserInput, Regist
 from src.application.commands.user.register.handler import RegisterUserUsecase
 from src.domain.common.value_objects.hashed_string import HashedString
 from src.domain.user.entities.user import User
+from src.domain.user.enums import Gender
 from src.domain.user.value_objects.user_id import UserId
 from tests.unit.application.fixtures import mock_uow
 
@@ -17,7 +18,11 @@ class TestRegisterUserUsecase:
         uow = mock_uow()
 
         assigned_id = UserId(uuid7())
+        saved_user: User | None = None
+
         def save_assign_id(user: User) -> None:
+            nonlocal saved_user
+            saved_user = user
             user.id = assigned_id
 
         uow.users.add.side_effect = save_assign_id
@@ -40,16 +45,24 @@ class TestRegisterUserUsecase:
         dto = RegisterUserInput(
             first_name="First",
             second_name="Second",
+            gender=Gender.MALE,
+            in_bank_id="123456",
             email="test@example.com",
             password="Password123!",
-            avatar_file_key=None,
+            description=None,
+            photo_file_keys=None,
         )
 
         result = await usecase.execute(dto)
 
         assert isinstance(result, RegisterUserOutput)
         assert result.first_name == "First"
-        assert result.email == "test@example.com"
+        assert saved_user.gender == Gender.MALE
+        assert saved_user.in_bank_id == "123456"
+        assert saved_user.email == "test@example.com"
+        assert saved_user.description is None
+        assert saved_user.photo_file_keys is None
+        assert saved_user.hashed_password == HashedString("hashed")
         assert result.access_token == "access_token"
         assert result.refresh_token == "refresh_token"
         assert result.user_id == assigned_id.value

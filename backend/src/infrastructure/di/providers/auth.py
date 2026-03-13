@@ -3,6 +3,7 @@ from dishka import Provider, Scope, provide
 from src.application.commands.user.authenticate.handler import AuthenticateUsecase
 from src.application.commands.user.refresh_token.handler import RefreshTokenUsecase
 from src.application.commands.user.register.handler import RegisterUserUsecase
+from src.application.commands.user.update_profile.handler import UpdateProfileUsecase
 from src.application.interfaces.password_hasher import PasswordHasher
 from src.application.interfaces.token_service import TokenService
 from src.infrastructure.auth.password_hasher import Argon2PasswordHasher
@@ -78,3 +79,10 @@ class AuthUseCaseProvider(Provider):
             access_token_expire_seconds=settings.ACCESS_TOKEN_EXPIRE_SECONDS,
             refresh_token_expire_days=settings.REFRESH_TOKEN_EXPIRE_DAYS,
         )
+
+    @provide
+    def get_update_profile_usecase(
+        self,
+        uow: SqlAlchemyUnitOfWork,
+    ) -> UpdateProfileUsecase:
+        return UpdateProfileUsecase(uow=uow)

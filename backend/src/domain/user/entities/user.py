@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from email_validator import EmailNotValidError, validate_email
 
 from src.domain.common.base import BaseEntity
+from src.domain.user.enums import Gender
 from src.domain.user.exceptions import InvalidUserDataError
 
 if TYPE_CHECKING:
@@ -16,12 +17,19 @@ class User(BaseEntity):
     id: "UserId"
     first_name: str
     second_name: str
+    gender: Gender
+    in_bank_id: str
     email: str
-    avatar_file_key: str | None
+    description: str | None
+    photo_file_keys: list[str] | None
     hashed_password: "HashedString"
 
     def __post_init__(self) -> None:
         self._validate_and_normalize_email()
+
+    @property
+    def ready_to_give(self) -> bool:
+        return bool(self.description and self.photo_file_keys)
 
     def _validate_and_normalize_email(self) -> None:
         try:
@@ -36,7 +44,8 @@ class User(BaseEntity):
         first_name: str | None = None,
         second_name: str | None = None,
         email: str | None = None,
-        avatar_file_key: str | None = None,
+        description: str | None = None,
+        photo_file_keys: list[str] | None = None,
     ) -> None:
         if first_name is not None:
             self.first_name = first_name
@@ -45,7 +54,9 @@ class User(BaseEntity):
         if email is not None:
             self.email = email
             self._validate_and_normalize_email()
-        if avatar_file_key is not None:
-            self.avatar_file_key = avatar_file_key
+        if description is not None:
+            self.description = description
+        if photo_file_keys is not None:
+            self.photo_file_keys = photo_file_keys
 
         self._touch()

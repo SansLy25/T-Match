@@ -1,14 +1,19 @@
 from dataclasses import dataclass
 from uuid import UUID
 
+from src.domain.user.enums import Gender
+
 
 @dataclass(frozen=True)
 class RegisterUserInput:
     first_name: str
     second_name: str
+    gender: Gender
+    in_bank_id: str
     email: str
     password: str
-    avatar_file_key: str | None = None
+    description: str | None = None
+    photo_file_keys: list[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -19,4 +24,5 @@ class RegisterUserOutput:
     first_name: str
     second_name: str
     email: str
-    avatar_file_key: str | None
+    description: str | None
+    photo_file_keys: list[str] | None

@@ -27,3 +27,7 @@ class UserNotFoundError(BaseDomainError):
 
 class InvalidRefreshTokenError(BaseDomainError):
     pass
+
+
+class RefreshTokenAlreadyExistsError(AlreadyExistsError):
+    pass

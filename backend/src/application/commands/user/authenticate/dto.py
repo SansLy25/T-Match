@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from uuid import UUID
+from pydantic import EmailStr
 
 
 @dataclass(frozen=True)
@@ -15,5 +16,6 @@ class AuthenticateOutput:
     user_id: UUID
     first_name: str
     second_name: str
-    email: str
-    avatar_file_key: str | None
+    email: EmailStr
+    description: str | None = None
+    photo_file_keys: list[str] | None = None

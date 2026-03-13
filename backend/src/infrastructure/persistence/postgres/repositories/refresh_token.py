@@ -17,8 +17,6 @@ class SqlAlchemyRefreshTokenRepository(RefreshTokenRepository):
     async def add(self, token: RefreshToken) -> None:
         model = refresh_token_entity_to_model(token)
         self._session.add(model)
-        await self._session.flush()
-
         if token.id is None:
             token.id = model.id
 

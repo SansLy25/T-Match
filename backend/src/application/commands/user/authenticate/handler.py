@@ -62,5 +62,6 @@ class AuthenticateUsecase:
             first_name=user.first_name,
             second_name=user.second_name,
             email=user.email,
-            avatar_file_key=user.avatar_file_key,
+            description=user.description,
+            photo_file_keys=user.photo_file_keys,
         )
