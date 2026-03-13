@@ -1,6 +1,6 @@
 ---
 uv_install:
-  stage: build
+  stage: test
   image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
   variables:
     UV_CACHE_DIR: backend/.venv/
