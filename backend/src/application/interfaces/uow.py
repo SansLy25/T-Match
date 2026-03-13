@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     from src.domain.user.repository.refresh_token import RefreshTokenRepository
-from src.domain.user.repository.user import UserRepository
+    from src.domain.user.repository.user import UserRepository
 
 
 class UnitOfWork(Protocol):
