@@ -12,7 +12,7 @@ from src.infrastructure.persistence.postgres.models.user import UserModel
 
 class SqlAlchemyUserRepository:
     def __init__(self, session: AsyncSession) -> None:
-        self._session = session
+        self._session: AsyncSession = session
 
     async def add(self, user: User) -> None:
         model = user_entity_to_model(user)

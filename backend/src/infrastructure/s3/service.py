@@ -1,6 +1,9 @@
 import uuid
 
-from aiobotocore.client import AioBaseClient
+from typing import TYPE_CHECKING, override
+
+if TYPE_CHECKING:
+    from types_aiobotocore_s3.client import S3Client
 
 from src.application.interfaces.s3_service import S3ServiceInterface
 from src.infrastructure.config.settings import settings
@@ -8,8 +11,8 @@ from src.presentation.api.schemas.files import FileDownloadUrlsSchema, FileUploa
 
 
 class S3Service(S3ServiceInterface):
-    def __init__(self, s3_client: AioBaseClient) -> None:
-        self.s3_client = s3_client
+    def __init__(self, s3_client: "S3Client") -> None:
+        self.s3_client: "S3Client" = s3_client
 
     async def _get_presigned_url(self, operation_type: str, key: str) -> str:
         url = await self.s3_client.generate_presigned_url(
@@ -20,11 +23,13 @@ class S3Service(S3ServiceInterface):
 
         return url.replace(settings.MINIO_HOST, settings.HOST_NAME, 1)
 
+    @override
     async def get_upload_url(self, filename: str) -> FileUploadUrlSchema:
         key = f"{uuid.uuid4()!s}_{filename}"
         url = await self._get_presigned_url("put_object", key)
         return FileUploadUrlSchema(key=key, url=url)  # pyright: ignore[reportArgumentType]
 
+    @override
     async def get_download_urls(self, keys: list[str]) -> FileDownloadUrlsSchema:
         data: list[FileUploadUrlSchema] = []
 
