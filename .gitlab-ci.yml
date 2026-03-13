@@ -1,7 +1,9 @@
+---
 include:
   - template: Security/Secret-Detection.gitlab-ci.yml
   - local: jobs/test.yml
   - local: jobs/build.yml
+  - local: jobs/trigger.yml
 
 stages:
   # - lint

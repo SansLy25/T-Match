@@ -1,0 +1,7 @@
+---
+trigger-infra:
+  stage: trigger
+  trigger:
+    project: team-25/infra
+    branch: main
+    strategy: depend
