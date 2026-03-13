@@ -1,17 +1,17 @@
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, HTTPException, status
 
+from src.application.commands.user.update_profile.dto import UpdateProfileInput
+from src.application.commands.user.update_profile.handler import UpdateProfileUsecase
 from src.application.queries.user.get_profile.dto import GetProfileInput
 from src.application.queries.user.get_profile.interface import GetProfileQueryHandlerInterface
 from src.domain.user.exceptions import UserNotFoundError
 from src.presentation.api.dependencies.security import CurrentUserId
 from src.presentation.api.schemas.user import UserReadSchema, UserUpdateProfileSchema
-from src.application.commands.user.update_profile.dto import UpdateProfileInput
-from src.application.commands.user.update_profile.handler import UpdateProfileUsecase
 
 router = APIRouter(prefix="/users/profile", tags=["Пользователи"], route_class=DishkaRoute)
 
-@router.get("", response_model=UserReadSchema, status_code=status.HTTP_200_OK)
+@router.get("", status_code=status.HTTP_200_OK)
 async def get_profile(
     user_id: CurrentUserId,
     query_handler: FromDishka[GetProfileQueryHandlerInterface],
@@ -34,7 +34,7 @@ async def get_profile(
     )
 
 
-@router.patch("", response_model=UserReadSchema, status_code=status.HTTP_200_OK)
+@router.patch("", status_code=status.HTTP_200_OK)
 async def update_profile(
     body: UserUpdateProfileSchema,
     user_id: CurrentUserId,

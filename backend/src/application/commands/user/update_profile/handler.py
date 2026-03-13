@@ -11,7 +11,8 @@ class UpdateProfileUsecase:
         async with self._uow as uow:
             user = await uow.users.get_by_id(dto.user_id)
             if not user:
-                raise UserNotFoundError(f"User with id {dto.user_id} not found")
+                msg = f"User with id {dto.user_id} not found"
+                raise UserNotFoundError(msg)
 
             user.update_profile(
                 description=dto.description,

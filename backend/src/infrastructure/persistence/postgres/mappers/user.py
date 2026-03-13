@@ -24,7 +24,7 @@ def user_model_to_entity(model: UserModel) -> User:
 
 def user_entity_to_model(entity: User) -> UserModel:
     user_id = entity.id.value if entity.id else uuid7()
-    model = UserModel(
+    return UserModel(
         id=user_id,
         first_name=entity.first_name,
         second_name=entity.second_name,
@@ -37,4 +37,3 @@ def user_entity_to_model(entity: User) -> UserModel:
         created_at=entity.created_at,
         updated_at=entity.updated_at,
     )
-    return model

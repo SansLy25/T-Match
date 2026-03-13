@@ -23,20 +23,24 @@ class RefreshTokenUsecase:
     async def execute(self, dto: RefreshTokenInput) -> RefreshTokenOutput:
         user_id = self._token_service.verify_refresh_token(dto.refresh_token)
         if user_id is None:
-            raise InvalidRefreshTokenError("Invalid refresh token format or expired")
+            msg = "Invalid refresh token format or expired"
+            raise InvalidRefreshTokenError(msg)
 
         async with self._uow as uow:
             token_entity = await uow.refresh_tokens.get_by_token_hash(dto.refresh_token)
             if token_entity is None or token_entity.is_revoked:
-                raise InvalidRefreshTokenError("Token is invalid or revoked")
+                msg = "Token is invalid or revoked"
+                raise InvalidRefreshTokenError(msg)
 
             if token_entity.expires_at < datetime.now(UTC):
-                raise InvalidRefreshTokenError("Token has expired")
+                msg = "Token has expired"
+                raise InvalidRefreshTokenError(msg)
 
             user = await uow.users.get_by_id(user_id)
 
             if user is None:
-                raise UserNotFoundError("User not found")
+                msg = "User not found"
+                raise UserNotFoundError(msg)
 
             # Revoke the old refresh token
             token_entity.is_revoked = True

@@ -20,8 +20,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 def create_app() -> FastAPI:
     application = FastAPI(root_path="/api", debug=True, lifespan=lifespan)
 
-    application.add_exception_handler(BaseError, base_error_handler)  # pyright: ignore
-    application.add_exception_handler(RequestValidationError, validation_error_handler)  # pyright: ignore
+    application.add_exception_handler(BaseError, base_error_handler)  # pyright: ignore[reportArgumentType]
+    application.add_exception_handler(RequestValidationError, validation_error_handler)  # pyright: ignore[reportArgumentType]
 
     application.include_router(v1_router)
 

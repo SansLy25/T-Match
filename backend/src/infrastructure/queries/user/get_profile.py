@@ -16,7 +16,8 @@ class SqlAlchemyGetProfileQueryHandler(GetProfileQueryHandlerInterface):
         user_model = await self._session.scalar(stmt)
 
         if user_model is None:
-            raise UserNotFoundError("User not found")
+            msg = "User not found"
+            raise UserNotFoundError(msg)
 
         return GetProfileOutput(
             user_id=user_model.id,

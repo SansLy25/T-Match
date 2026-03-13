@@ -1,6 +1,6 @@
-from enum import Enum
+from enum import StrEnum
 
 
-class Gender(str, Enum):
+class Gender(StrEnum):
     MALE = "MALE"
     FEMALE = "FEMALE"

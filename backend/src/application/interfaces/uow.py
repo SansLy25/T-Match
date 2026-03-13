@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Protocol, Self
 
 if TYPE_CHECKING:
     from src.domain.user.repository.refresh_token import RefreshTokenRepository
@@ -17,6 +17,6 @@ class UnitOfWork(Protocol):
 
     async def rollback(self) -> None: ...
 
-    async def __aenter__(self) -> UnitOfWork: ...
+    async def __aenter__(self) -> Self: ...
 
     async def __aexit__(self, *args: object) -> None: ...

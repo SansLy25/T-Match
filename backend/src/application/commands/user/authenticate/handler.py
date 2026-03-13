@@ -28,11 +28,13 @@ class AuthenticateUsecase:
             user = await uow.users.get_by_email(dto.email)
 
         if user is None:
-            raise UserNotFoundError("User not found")
+            msg = "User not found"
+            raise UserNotFoundError(msg)
 
         is_valid = self._password_hasher.verify(dto.password, user.hashed_password)
         if not is_valid:
-            raise InvalidCredentialsError("Invalid credentials")
+            msg = "Invalid credentials"
+            raise InvalidCredentialsError(msg)
 
         access_token_delta = timedelta(seconds=self._access_token_expire_seconds)
         refresh_token_delta = timedelta(days=self._refresh_token_expire_days)

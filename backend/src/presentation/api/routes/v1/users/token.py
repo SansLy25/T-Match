@@ -8,7 +8,7 @@ from src.presentation.api.schemas.user import RefreshTokenSchema, TokenReadSchem
 
 router = APIRouter(prefix="/users/token", tags=["Пользователи"], route_class=DishkaRoute)
 
-@router.post("/refresh", response_model=TokenReadSchema, status_code=status.HTTP_200_OK)
+@router.post("/refresh", status_code=status.HTTP_200_OK)
 async def refresh_token(
     body: RefreshTokenSchema,
     usecase: FromDishka[RefreshTokenUsecase],

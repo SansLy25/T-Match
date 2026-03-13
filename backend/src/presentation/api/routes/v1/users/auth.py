@@ -21,7 +21,7 @@ from src.presentation.api.schemas.user import (
 router = APIRouter(prefix="/users/auth", tags=["Пользователи"], route_class=DishkaRoute)
 
 
-@router.post("/register", response_model=UserRegisterSchema, status_code=status.HTTP_201_CREATED)
+@router.post("/register", status_code=status.HTTP_201_CREATED)
 async def register(
     body: UserCreateSchema,
     usecase: FromDishka[RegisterUserUsecase],
