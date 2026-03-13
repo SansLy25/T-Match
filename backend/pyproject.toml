@@ -29,6 +29,10 @@ dev = [
     "ruff>=0.15.6",
     "types-aiobotocore[s3]>=3.2.1",
 ]
+test = [
+    "pytest>=9.0.2",
+    "pytest-dotenv>=0.5.2",
+]
 
 
 [tool.ruff]
@@ -92,3 +96,12 @@ format.skip-magic-trailing-comma = false
     "N999"       # Invalid module name (dashes in migrations)
 ]
 
+
+[tool.pytest.ini_options]
+pythonpath = [
+    ".", "src"
+]
+env_files = [
+    ".test.env"
+]
+asyncio_mode = "auto"
