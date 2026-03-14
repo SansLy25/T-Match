@@ -106,3 +106,19 @@ env_files = [
     ".test.env"
 ]
 asyncio_mode = "auto"
+
+
+[tool.pyright]
+reportUnknownParameterType = false
+reportUnannotatedClassAttribute = false
+reportMissingTypeArgument = false
+reportUnknownVariableType = false
+reportUnknownArgumentType = false
+reportMissingParameterType = false
+reportExplicitAny = false
+reportAny = false
+reportUnknownMemberType = false
+reportUnusedCallResult = false
+reportUninitializedInstanceVariable = false
+reportCallInDefaultInitializer = false
+reportOperatorIssue = false

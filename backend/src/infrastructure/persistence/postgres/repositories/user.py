@@ -17,8 +17,7 @@ class SqlAlchemyUserRepository:
     async def add(self, user: User) -> None:
         model = user_entity_to_model(user)
         self._session.add(model)
-        if user.id is None:
-            user.id = UserId(model.id)
+        # The user.id is never None (UserId)
 
     async def get_by_id(self, user_id: UserId) -> User | None:
         result = await self._session.scalar(

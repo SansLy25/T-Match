@@ -14,6 +14,7 @@ from src.presentation.api.routes.v1 import v1_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    _ = app
     await init_s3()
     yield
 

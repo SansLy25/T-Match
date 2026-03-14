@@ -21,6 +21,8 @@ def make_user(
 ) -> User:
     return User(
         id=UserId(uuid7()),
+        city="Moscow",
+        age=20,
         first_name=first_name,
         second_name=second_name,
         gender=gender,

@@ -23,7 +23,7 @@ class UpdateProfileUsecase:
             await uow.commit()
 
         return UpdateProfileOutput(
-            user_id=user.id.value,
+            user_id=str(user.id.value),
             description=user.description,
             photo_file_keys=user.photo_file_keys,
         )

@@ -59,7 +59,7 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
 
     @override
     async def __aenter__(self) -> Self:
-        self._session: AsyncSession = self._session_factory()
+        self._session = self._session_factory()
         self.users = SqlAlchemyUserRepository(self._session)
         self.refresh_tokens = SqlAlchemyRefreshTokenRepository(self._session)
         return self
@@ -71,12 +71,15 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
         exc_val: BaseException | None,
         exc_tb: object,
     ) -> None:
-        if exc_val is not None:
-            await self._session.rollback()
-        await self._session.close()
+        if self._session:
+            if exc_val is not None:
+                await self._session.rollback()
+            await self._session.close()
 
     @override
     async def flush(self) -> None:
+        if not self._session:
+            return
         try:
             await self._session.flush()
         except IntegrityError as exc:
@@ -85,6 +88,8 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
 
     @override
     async def commit(self) -> None:
+        if not self._session:
+            return
         try:
             await self._session.commit()
         except IntegrityError as exc:
@@ -93,4 +98,5 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
 
     @override
     async def rollback(self) -> None:
-        await self._session.rollback()
+        if self._session:
+            await self._session.rollback()

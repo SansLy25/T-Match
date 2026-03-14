@@ -27,7 +27,7 @@ class RegisterUserUsecase:
         hashed_password = self._password_hasher.hash(dto.password)
 
         user = User(
-            id=None,  # pyright: ignore
+            id=None,  # pyright: ignore[reportArgumentType]
             first_name=dto.first_name,
             age=dto.age,
             city=dto.city,
