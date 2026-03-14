@@ -19,6 +19,6 @@ class S3Provider(Provider):
     async def provide_s3_service(self) -> AsyncGenerator[S3ServiceInterface, None]:
         from src.infrastructure.config.settings import settings
 
-        client_context = await create_s3_client(url=settings.HOST_NAME)
+        client_context = await create_s3_client(url=settings.MINIO_HOST)
         async with client_context as client:
             yield S3Service(client)

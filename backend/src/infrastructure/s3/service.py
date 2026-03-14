@@ -11,16 +11,14 @@ from src.presentation.api.schemas.files import FileDownloadUrlsSchema, FileUploa
 
 class S3Service(S3ServiceInterface):
     def __init__(self, s3_client: "S3Client") -> None:
-        self.s3_client: "S3Client" = s3_client
+        self.s3_client = s3_client
 
     async def _get_presigned_url(self, operation_type: str, key: str) -> str:
-        url = await self.s3_client.generate_presigned_url(
+        return await self.s3_client.generate_presigned_url(
             operation_type,
-            Params={"Bucket": settings.MINIO_BUCKET, "Key": key, "ContentType": "*/*"},
+            Params={"Bucket": settings.MINIO_BUCKET, "Key": key},
             ExpiresIn=3600,
         )
-
-        return url
 
     @override
     async def get_upload_url(self, filename: str) -> FileUploadUrlSchema:
@@ -30,10 +28,11 @@ class S3Service(S3ServiceInterface):
 
     @override
     async def get_download_urls(self, keys: list[str]) -> FileDownloadUrlsSchema:
-        data: list[FileUploadUrlSchema] = []
-
-        for key in keys:
-            url = await self._get_presigned_url("get_object", key)
-            data.append(FileUploadUrlSchema(key=key, url=url))  # pyright: ignore[reportArgumentType]
-
-        return FileDownloadUrlsSchema(urls=data)
+        urls = [
+            FileUploadUrlSchema(
+                key=key,
+                url=await self._get_presigned_url("get_object", key),
+            )  # pyright: ignore[reportArgumentType]
+            for key in keys
+        ]
+        return FileDownloadUrlsSchema(urls=urls)

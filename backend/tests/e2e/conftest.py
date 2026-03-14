@@ -13,7 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from src.domain.common.exceptions import BaseDomainError
-from src.domain.recommendation.interfaces.ml_service import MLRecommendation, MLService
+from src.domain.recommendation.interfaces.ml_service import MLRecommendation, MLRecommendationResult, MLService
 from src.domain.user.entities.transaction import Transaction
 from src.domain.user.entities.user import User
 from src.infrastructure.config.settings import Settings
@@ -47,6 +47,7 @@ class MockMLService(MLService):
     def __init__(self) -> None:
         self.register_calls: list[RegisterMLCall] = []
         self.recommendations_by_user: dict[str, list[MLRecommendation]] = {}
+        self.available = True
 
     async def register_user(self, user: User, transactions: list[Transaction]) -> None:
         self.register_calls.append(RegisterMLCall(user=user, transactions=transactions))
@@ -54,8 +55,11 @@ class MockMLService(MLService):
     async def ingest_transactions(self, in_bank_id: str, transactions: list[Transaction]) -> None:
         _ = (in_bank_id, transactions)
 
-    async def get_recommendations(self, in_bank_id: str, top_k: int) -> list[MLRecommendation]:
-        return self.recommendations_by_user.get(in_bank_id, [])[:top_k]
+    async def get_recommendations(self, in_bank_id: str, top_k: int) -> MLRecommendationResult:
+        return MLRecommendationResult(
+            used=self.available,
+            recommendations=self.recommendations_by_user.get(in_bank_id, [])[:top_k],
+        )
 
 
 class TestConfigProvider(Provider):

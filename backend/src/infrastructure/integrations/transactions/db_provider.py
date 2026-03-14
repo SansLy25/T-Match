@@ -6,6 +6,7 @@ from src.application.interfaces.transaction_provider import TransactionProvider
 from src.domain.user.entities.transaction import Transaction
 from src.infrastructure.persistence.postgres.repositories.transaction import TransactionRepository
 
+
 @dataclass
 class DBTransactionProvider(TransactionProvider):
     repo: TransactionRepository

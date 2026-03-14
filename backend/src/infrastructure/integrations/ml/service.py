@@ -1,25 +1,39 @@
+import asyncio
 import logging
-from typing import Any
-from typing import override
+from typing import Any, override
 
 import aiohttp
 
-from src.domain.recommendation.interfaces.ml_service import MLRecommendation, MLService
+from src.domain.recommendation.interfaces.ml_service import (
+    MLRecommendation,
+    MLRecommendationResult,
+    MLService,
+)
 from src.domain.user.entities.transaction import Transaction
 from src.domain.user.entities.user import User
 
 logger = logging.getLogger(__name__)
 
-_REGISTER_USER_PATH = "/v2/users/register"
-_INGEST_PATH = "/v2/ingest/transactions/batch"
-_RECOMMENDATIONS_PATH = "/recommendations/{user_id}"
-_TOP_K_BUFFER = 50  # how many candidates to request from ML
-
 
 class AiohttpMLService(MLService):
-    def __init__(self, base_url: str, session: aiohttp.ClientSession) -> None:
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        session: aiohttp.ClientSession,
+        register_user_path: str,
+        ingest_path: str,
+        recommendations_path: str,
+        request_timeout_seconds: float,
+        photo_base_url: str,
+    ) -> None:
         self._base_url = base_url.rstrip("/")
         self._session = session
+        self._register_user_path = register_user_path
+        self._ingest_path = ingest_path
+        self._recommendations_path = recommendations_path
+        self._timeout = aiohttp.ClientTimeout(total=request_timeout_seconds)
+        self._photo_base_url = photo_base_url.rstrip("/")
 
     @override
     async def register_user(self, user: User, transactions: list[Transaction]) -> None:
@@ -33,13 +47,13 @@ class AiohttpMLService(MLService):
             "lifestyle_tags": [],
             "initial_transactions": self._build_transaction_records(transactions),
         }
-        url = self._base_url + _REGISTER_USER_PATH
+        url = self._base_url + self._register_user_path
         try:
-            async with self._session.post(url, json=payload) as resp:
+            async with self._session.post(url, json=payload, timeout=self._timeout) as resp:
                 if resp.status >= 400:  # noqa: PLR2004
                     text = await resp.text()
                     logger.warning("ML user registration failed: status=%s body=%s", resp.status, text)
-        except aiohttp.ClientError:
+        except (aiohttp.ClientError, asyncio.TimeoutError):
             logger.exception("ML user registration error for in_bank_id=%s", user.in_bank_id)
 
     @override
@@ -49,30 +63,39 @@ class AiohttpMLService(MLService):
             "enforce_chronological_order": False,
             "reject_older_than_reference": False,
         }
-        url = self._base_url + _INGEST_PATH
+        url = self._base_url + self._ingest_path
         try:
-            async with self._session.post(url, json=payload) as resp:
+            async with self._session.post(url, json=payload, timeout=self._timeout) as resp:
                 if resp.status >= 400:  # noqa: PLR2004
                     text = await resp.text()
-                    print(text)
                     logger.warning("ML ingest failed: status=%s body=%s", resp.status, text)
-        except aiohttp.ClientError:
+        except (aiohttp.ClientError, asyncio.TimeoutError):
             logger.exception("ML ingest request error for in_bank_id=%s", in_bank_id)
 
     @override
-    async def get_recommendations(self, in_bank_id: str, top_k: int = _TOP_K_BUFFER) -> list[MLRecommendation]:
-        url = self._base_url + _RECOMMENDATIONS_PATH.format(user_id=in_bank_id)
+    async def get_recommendations(self, in_bank_id: str, top_k: int) -> MLRecommendationResult:
+        url = self._base_url + self._recommendations_path
         try:
-            async with self._session.get(url, params={"limit": top_k}) as resp:
+            async with self._session.post(
+                url,
+                json={"user_id": in_bank_id, "top_k": top_k},
+                timeout=self._timeout,
+            ) as resp:
                 if resp.status >= 400:  # noqa: PLR2004
                     text = await resp.text()
                     logger.warning("ML recommendations failed: status=%s body=%s", resp.status, text)
-                    return []
+                    return MLRecommendationResult(used=False, recommendations=[])
                 data = await resp.json()
-                return self._extract_recommendations(data)
-        except aiohttp.ClientError:
+                return MLRecommendationResult(
+                    used=True,
+                    recommendations=self._extract_recommendations(data),
+                )
+        except (aiohttp.ClientError, asyncio.TimeoutError):
             logger.exception("ML recommendations request error for in_bank_id=%s", in_bank_id)
-            return []
+            return MLRecommendationResult(used=False, recommendations=[])
+        except ValueError:
+            logger.exception("ML recommendations payload error for in_bank_id=%s", in_bank_id)
+            return MLRecommendationResult(used=False, recommendations=[])
 
     def _extract_recommendations(self, data: dict[str, Any]) -> list[MLRecommendation]:
         cards = data.get("cards", [])
@@ -118,5 +141,5 @@ class AiohttpMLService(MLService):
 
     def _build_photo_url(self, user: User) -> str:
         if user.photo_file_keys:
-            return f"https://files.local/{user.photo_file_keys[0]}"
-        return "https://files.local/default-profile-photo"
+            return f"{self._photo_base_url}/{user.photo_file_keys[0]}"
+        return f"{self._photo_base_url}/default-profile-photo"

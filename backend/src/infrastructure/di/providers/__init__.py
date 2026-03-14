@@ -1,4 +1,5 @@
 from src.infrastructure.di.providers.auth import AuthUseCaseProvider, PasswordHasherProvider, TokenServiceProvider
+from src.infrastructure.di.providers.bootstrap import BootstrapProvider
 from src.infrastructure.di.providers.config import ConfigProvider
 from src.infrastructure.di.providers.database import PostgresProvider, UnitOfWorkProvider
 from src.infrastructure.di.providers.ml import MLServiceProvider, RecommendationUseCaseProvider
@@ -8,6 +9,7 @@ from src.infrastructure.di.providers.transactions import TransactionIntegrationP
 
 __all__ = [
     "AuthUseCaseProvider",
+    "BootstrapProvider",
     "ConfigProvider",
     "MLServiceProvider",
     "PasswordHasherProvider",

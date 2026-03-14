@@ -20,7 +20,15 @@ class MLServiceProvider(Provider):
 
     @provide
     def provide_ml_service(self, settings: Settings, session: aiohttp.ClientSession) -> MLService:
-        return AiohttpMLService(base_url=settings.ML_SERVICE_URL, session=session)
+        return AiohttpMLService(
+            base_url=settings.ML_SERVICE_URL,
+            session=session,
+            register_user_path=settings.ML_REGISTER_USER_PATH,
+            ingest_path=settings.ML_INGEST_PATH,
+            recommendations_path=settings.ML_RECOMMENDATIONS_PATH,
+            request_timeout_seconds=settings.ML_REQUEST_TIMEOUT_SECONDS,
+            photo_base_url=settings.ML_PHOTO_BASE_URL,
+        )
 
 
 class RecommendationUseCaseProvider(Provider):
@@ -31,5 +39,11 @@ class RecommendationUseCaseProvider(Provider):
         self,
         uow: SqlAlchemyUnitOfWork,
         ml_service: MLService,
+        settings: Settings,
     ) -> GetFeedUsecase:
-        return GetFeedUsecase(uow=uow, ml_service=ml_service)
+        return GetFeedUsecase(
+            uow=uow,
+            ml_service=ml_service,
+            feed_size=settings.RECOMMENDATIONS_FEED_SIZE,
+            ml_top_k=settings.RECOMMENDATIONS_ML_TOP_K,
+        )

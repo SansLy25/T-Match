@@ -22,3 +22,4 @@ class RecommendedUserOutput:
 @dataclass(frozen=True)
 class GetFeedOutput:
     candidates: list[RecommendedUserOutput]
+    ml_used: bool

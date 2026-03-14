@@ -91,32 +91,36 @@ def test_register_login_profile_and_recommendations_e2e(client, mock_ml_service)
 
     recommendations_response = client.get("/api/v1/recommendations", headers=_auth_headers(token))
     assert recommendations_response.status_code == 200
-    assert recommendations_response.json() == [
-        {
-            "user_id": recommendations_response.json()[0]["user_id"],
-            "first_name": "Anna",
-            "second_name": recommendations_response.json()[0]["second_name"],
-            "age": 28,
-            "city": "Moscow",
-            "description": "Anna bio",
-            "photo_file_keys": ["anna-photo"],
-            "explanation": ["shared cafes", "same tempo"],
-        },
-        {
-            "user_id": recommendations_response.json()[1]["user_id"],
-            "first_name": "Maria",
-            "second_name": recommendations_response.json()[1]["second_name"],
-            "age": 28,
-            "city": "Moscow",
-            "description": "Maria bio",
-            "photo_file_keys": ["maria-photo"],
-            "explanation": ["likes travel"],
-        },
-    ]
+    response_payload = recommendations_response.json()
+    assert response_payload == {
+        "candidates": [
+            {
+                "user_id": response_payload["candidates"][0]["user_id"],
+                "first_name": "Anna",
+                "second_name": response_payload["candidates"][0]["second_name"],
+                "age": 28,
+                "city": "Moscow",
+                "description": "Anna bio",
+                "photo_file_keys": ["anna-photo"],
+                "explanation": ["shared cafes", "same tempo"],
+            },
+            {
+                "user_id": response_payload["candidates"][1]["user_id"],
+                "first_name": "Maria",
+                "second_name": response_payload["candidates"][1]["second_name"],
+                "age": 28,
+                "city": "Moscow",
+                "description": "Maria bio",
+                "photo_file_keys": ["maria-photo"],
+                "explanation": ["likes travel"],
+            },
+        ],
+        "ml_used": True,
+    }
 
     second_recommendations_response = client.get("/api/v1/recommendations", headers=_auth_headers(token))
     assert second_recommendations_response.status_code == 200
-    assert second_recommendations_response.json() == []
+    assert second_recommendations_response.json() == {"candidates": [], "ml_used": True}
 
 
 def test_recommendations_filter_same_gender_even_when_ml_returns_them(client, mock_ml_service) -> None:
@@ -159,15 +163,62 @@ def test_recommendations_filter_same_gender_even_when_ml_returns_them(client, mo
 
     response = client.get("/api/v1/recommendations", headers=_auth_headers(token))
     assert response.status_code == 200
-    assert response.json() == [
-        {
-            "user_id": response.json()[0]["user_id"],
-            "first_name": "Oleg",
-            "second_name": response.json()[0]["second_name"],
-            "age": 28,
-            "city": "Moscow",
-            "description": "Oleg bio",
-            "photo_file_keys": ["oleg-photo"],
-            "explanation": ["valid match"],
-        }
-    ]
+    response_payload = response.json()
+    assert response_payload == {
+        "candidates": [
+            {
+                "user_id": response_payload["candidates"][0]["user_id"],
+                "first_name": "Oleg",
+                "second_name": response_payload["candidates"][0]["second_name"],
+                "age": 28,
+                "city": "Moscow",
+                "description": "Oleg bio",
+                "photo_file_keys": ["oleg-photo"],
+                "explanation": ["valid match"],
+            }
+        ],
+        "ml_used": True,
+    }
+
+
+def test_recommendations_fallback_to_all_users_when_ml_is_unavailable(client, mock_ml_service) -> None:
+    suffix = uuid4().hex[:8]
+    current_email = f"current.{suffix}@example.com"
+    first_other_email = f"first.{suffix}@example.com"
+    second_other_email = f"second.{suffix}@example.com"
+
+    _register_user(
+        client,
+        email=current_email,
+        first_name="Roman",
+        second_name=f"Demo-{suffix}",
+        gender="MALE",
+        in_bank_id=MALE_IN_BANK_ID,
+    )
+    _register_user(
+        client,
+        email=first_other_email,
+        first_name="Anna",
+        second_name=f"Demo-{suffix}",
+        gender="FEMALE",
+        in_bank_id=FEMALE_IN_BANK_ID,
+    )
+    _register_user(
+        client,
+        email=second_other_email,
+        first_name="Oleg",
+        second_name=f"Demo-{suffix}",
+        gender="MALE",
+        in_bank_id=SECOND_FEMALE_IN_BANK_ID,
+    )
+
+    mock_ml_service.available = False
+    token = _login(client, email=current_email)
+
+    response = client.get("/api/v1/recommendations", headers=_auth_headers(token))
+    assert response.status_code == 200
+    response_payload = response.json()
+
+    assert response_payload["ml_used"] is False
+    assert [candidate["first_name"] for candidate in response_payload["candidates"]] == ["Oleg", "Anna"]
+    assert all(candidate["explanation"] == [] for candidate in response_payload["candidates"])

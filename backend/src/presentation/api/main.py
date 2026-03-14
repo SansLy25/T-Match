@@ -1,11 +1,13 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
+from dishka import AsyncContainer
 from dishka.integrations.fastapi import setup_dishka
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
 from src.domain.common.exceptions import BaseDomainError
+from src.infrastructure.bootstrap import DemoUsersSeeder
 from src.infrastructure.di.container import create_container
 from src.infrastructure.s3.engine import init_s3
 from src.presentation.api.error_handlers import (
@@ -17,13 +19,15 @@ from src.presentation.api.exceptions import BaseError
 from src.presentation.api.routes.v1 import v1_router
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    _ = app
-    await init_s3()
-    yield
+def create_app(container: AsyncContainer) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+        _ = app
+        await init_s3()
+        demo_users_seeder = await container.get(DemoUsersSeeder)
+        await demo_users_seeder.seed_if_needed()
+        yield
 
-def create_app() -> FastAPI:
     application = FastAPI(root_path="/api", debug=True, lifespan=lifespan)
 
     application.add_exception_handler(BaseError, base_error_handler)  # pyright: ignore[reportArgumentType]
@@ -35,6 +39,6 @@ def create_app() -> FastAPI:
     return application
 
 
-app = create_app()
 container = create_container()
+app = create_app(container)
 setup_dishka(container, app)
