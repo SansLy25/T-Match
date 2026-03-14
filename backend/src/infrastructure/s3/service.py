@@ -11,7 +11,7 @@ from src.presentation.api.schemas.files import FileDownloadUrlsSchema, FileUploa
 
 class S3Service(S3ServiceInterface):
     def __init__(self, s3_client: "S3Client") -> None:
-        self.s3_client: S3Client = s3_client
+        self.s3_client: "S3Client" = s3_client
 
     async def _get_presigned_url(self, operation_type: str, key: str) -> str:
         url = await self.s3_client.generate_presigned_url(

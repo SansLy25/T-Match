@@ -17,7 +17,6 @@ class S3Provider(Provider):
 
     @provide(scope=Scope.REQUEST)
     def provide_s3_service(self, s3_client: AioBaseClient) -> S3ServiceInterface:
-        from typing import cast
-        from types_aiobotocore_s3.client import S3Client
+        from typing import Any, cast
 
-        return S3Service(cast(S3Client, s3_client))
+        return S3Service(cast(Any, s3_client))

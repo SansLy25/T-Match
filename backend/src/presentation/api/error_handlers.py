@@ -5,6 +5,12 @@ from fastapi import Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from src.domain.common.exceptions import AlreadyExistsError, BaseDomainError
+from src.domain.user.exceptions import (
+    InvalidCredentialsError,
+    InvalidRefreshTokenError,
+    UserNotFoundError,
+)
 from src.presentation.api.exceptions import BaseError, ErrorCode
 
 
@@ -35,3 +41,21 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
         field_errors.append(field_error)
     response["fieldErrors"] = field_errors
     return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=response)
+
+
+async def domain_error_handler(request: Request, exc: BaseDomainError) -> JSONResponse:
+    if isinstance(exc, UserNotFoundError):
+        status_code = status.HTTP_404_NOT_FOUND
+        code = ErrorCode.NOT_FOUND
+    elif isinstance(exc, AlreadyExistsError):
+        status_code = status.HTTP_409_CONFLICT
+        code = ErrorCode.CONFLICT
+    elif isinstance(exc, (InvalidCredentialsError, InvalidRefreshTokenError)):
+        status_code = status.HTTP_401_UNAUTHORIZED
+        code = ErrorCode.UNAUTHORIZED
+    else:
+        status_code = status.HTTP_400_BAD_REQUEST
+        code = ErrorCode.BAD_REQUEST
+
+    response = _build_response(code, exc.message, request.url.path)
+    return JSONResponse(status_code=status_code, content=response)

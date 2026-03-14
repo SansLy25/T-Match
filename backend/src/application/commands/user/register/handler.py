@@ -26,8 +26,11 @@ class RegisterUserUsecase:
     async def execute(self, dto: RegisterUserInput) -> RegisterUserOutput:
         hashed_password = self._password_hasher.hash(dto.password)
 
+        from uuid6 import uuid7
+        from src.domain.user.value_objects.user_id import UserId
+        
         user = User(
-            id=None,  # pyright: ignore[reportArgumentType]
+            id=UserId(uuid7()),
             first_name=dto.first_name,
             age=dto.age,
             city=dto.city,
