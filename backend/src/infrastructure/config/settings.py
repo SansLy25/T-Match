@@ -3,12 +3,13 @@ from pathlib import Path
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-BASE_DIR = Path(__file__).resolve().parents[4]
+BACKEND_DIR = Path(__file__).resolve().parents[3]
+REPO_DIR = Path(__file__).resolve().parents[4]
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=BASE_DIR / ".env",
+        env_file=REPO_DIR / ".env",
         extra="ignore",
     )
 
@@ -55,7 +56,7 @@ class Settings(BaseSettings):
 
     @property
     def seed_demo_users_data_path(self) -> Path:
-        return BASE_DIR / "backend" / "src" / "infrastructure" / "bootstrap" / "demo_users_data.json"
+        return BACKEND_DIR / "src" / "infrastructure" / "bootstrap" / "demo_users_data.json"
 
 
 settings = Settings()  # pyright: ignore[reportCallIssue]
