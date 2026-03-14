@@ -6,10 +6,10 @@ from src.infrastructure.config.settings import settings
 session: AioSession = get_session()
 
 
-async def create_s3_client() -> Any:
+async def create_s3_client(url: str | None = None) -> Any:
     return session.create_client(
         "s3",
-        endpoint_url=settings.MINIO_ENDPOINT,
+        endpoint_url=url or settings.MINIO_ENDPOINT,
         aws_secret_access_key=settings.MINIO_ROOT_PASSWORD,
         aws_access_key_id=settings.MINIO_ROOT_USER,
         region_name="us-east-1",

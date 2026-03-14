@@ -16,7 +16,9 @@ class S3Provider(Provider):
             yield client
 
     @provide(scope=Scope.REQUEST)
-    def provide_s3_service(self, s3_client: AioBaseClient) -> S3ServiceInterface:
-        from typing import Any, cast
+    async def provide_s3_service(self) -> AsyncGenerator[S3ServiceInterface, None]:
+        from src.infrastructure.config.settings import settings
 
-        return S3Service(cast(Any, s3_client))
+        client_context = await create_s3_client(url=settings.HOST_NAME)
+        async with client_context as client:
+            yield S3Service(client)

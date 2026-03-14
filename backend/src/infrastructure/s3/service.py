@@ -20,7 +20,7 @@ class S3Service(S3ServiceInterface):
             ExpiresIn=3600,
         )
 
-        return url.replace(settings.MINIO_HOST, settings.HOST_NAME, 1)
+        return url
 
     @override
     async def get_upload_url(self, filename: str) -> FileUploadUrlSchema:
