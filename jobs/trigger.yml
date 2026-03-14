@@ -3,7 +3,7 @@ trigger-infra:
   stage: trigger
   trigger:
     project: team-25/infra
-    branch: main
+    branch: master
     strategy: depend
   only:
     - main
