@@ -3,15 +3,20 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol, Self
 
 if TYPE_CHECKING:
+    from src.domain.interaction.interfaces.user_action_repository import UserActionRepository
+    from src.domain.interaction.interfaces.user_report_repository import UserReportRepository
     from src.domain.recommendation.interfaces.viewed_profile_repository import ViewedProfileRepository
     from src.domain.user.repository.refresh_token import RefreshTokenRepository
     from src.domain.user.repository.user import UserRepository
+    from src.domain.user.value_objects.user_id import UserId
 
 
 class UnitOfWork(Protocol):
     users: UserRepository
     refresh_tokens: RefreshTokenRepository
     viewed_profiles: ViewedProfileRepository
+    user_actions: UserActionRepository
+    user_reports: UserReportRepository
 
     async def flush(self) -> None: ...
 

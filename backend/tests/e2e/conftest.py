@@ -19,6 +19,7 @@ from src.domain.user.entities.user import User
 from src.infrastructure.config.settings import Settings
 from src.infrastructure.di.providers import (
     AuthUseCaseProvider,
+    InteractionUseCaseProvider,
     PasswordHasherProvider,
     PostgresProvider,
     QueryProvider,
@@ -112,6 +113,7 @@ def _create_test_app(settings: Settings, ml_service: MockMLService) -> tuple[Fas
     container = make_async_container(
         TestConfigProvider(settings),
         AuthUseCaseProvider(),
+        InteractionUseCaseProvider(),
         PasswordHasherProvider(),
         PostgresProvider(),
         QueryProvider(),
@@ -143,19 +145,37 @@ async def _schema_exists(settings: Settings) -> bool:
                 SELECT table_name
                 FROM information_schema.tables
                 WHERE table_schema = 'public'
-                  AND table_name IN ('users', 'refresh_tokens', 'viewed_profiles')
+                  AND table_name IN ('users', 'refresh_tokens', 'viewed_profiles', 'user_actions', 'user_reports')
                 """
             )
         )
         table_names = {row[0] for row in result}
     await engine.dispose()
-    return table_names == {"users", "refresh_tokens", "viewed_profiles"}
+    return table_names == {
+        "users",
+        "refresh_tokens",
+        "viewed_profiles",
+        "user_actions",
+        "user_reports",
+    }
 
 
 async def _reset_db(settings: Settings) -> None:
     engine = create_async_engine(settings.database_url.get_secret_value())
     async with engine.begin() as connection:
-        await connection.execute(text("TRUNCATE TABLE viewed_profiles, refresh_tokens, users RESTART IDENTITY CASCADE"))
+        await connection.execute(
+            text(
+                """
+                TRUNCATE TABLE
+                    user_reports,
+                    user_actions,
+                    viewed_profiles,
+                    refresh_tokens,
+                    users
+                RESTART IDENTITY CASCADE
+                """
+            )
+        )
     await engine.dispose()
 
 

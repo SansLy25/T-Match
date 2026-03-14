@@ -6,6 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from src.domain.common.exceptions import AlreadyExistsError, BaseDomainError
+from src.domain.interaction.exceptions import UserInteractionRestrictedError
 from src.domain.user.exceptions import (
     InvalidCredentialsError,
     InvalidRefreshTokenError,
@@ -53,6 +54,9 @@ async def domain_error_handler(request: Request, exc: BaseDomainError) -> JSONRe
     elif isinstance(exc, (InvalidCredentialsError, InvalidRefreshTokenError)):
         status_code = status.HTTP_401_UNAUTHORIZED
         code = ErrorCode.UNAUTHORIZED
+    elif isinstance(exc, UserInteractionRestrictedError):
+        status_code = status.HTTP_403_FORBIDDEN
+        code = ErrorCode.FORBIDDEN
     else:
         status_code = status.HTTP_400_BAD_REQUEST
         code = ErrorCode.BAD_REQUEST

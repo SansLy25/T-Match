@@ -5,6 +5,8 @@ import pytest
 
 from src.application.commands.recommendation.get_feed.dto import GetFeedInput, GetFeedOutput
 from src.application.commands.recommendation.get_feed.handler import GetFeedUsecase
+from src.domain.interaction.exceptions import UserInteractionRestrictedError
+from src.domain.interaction.services import InteractionPolicyService
 from src.domain.recommendation.interfaces.ml_service import MLRecommendation, MLRecommendationResult
 from src.domain.user.enums import Gender
 from tests.unit.application.fixtures import make_user, mock_uow
@@ -40,7 +42,18 @@ class TestGetFeedUsecase:
                 MLRecommendation(in_bank_id="F002", explanation_preview=["ignored"]),
             ]
         )
-        usecase = GetFeedUsecase(uow=uow, ml_service=ml, feed_size=15, ml_top_k=50)
+        uow.user_actions.get_target_ids_by_actor_and_actions.return_value = set()
+        uow.user_actions.get_actor_ids_by_target_and_actions.return_value = set()
+        uow.user_reports.get_distinct_reporters_count_by_targets_since.return_value = {}
+        usecase = GetFeedUsecase(
+            uow=uow,
+            ml_service=ml,
+            interaction_policy=InteractionPolicyService(),
+            feed_size=15,
+            ml_top_k=50,
+            report_restriction_threshold=5,
+            report_restriction_window_hours=24,
+        )
         result = await usecase.execute(GetFeedInput(user_id=female_user.id.value))
 
         assert isinstance(result, GetFeedOutput)
@@ -67,7 +80,18 @@ class TestGetFeedUsecase:
                 MLRecommendation(in_bank_id="M002", explanation_preview=["fresh"]),
             ]
         )
-        usecase = GetFeedUsecase(uow=uow, ml_service=ml, feed_size=15, ml_top_k=50)
+        uow.user_actions.get_target_ids_by_actor_and_actions.return_value = set()
+        uow.user_actions.get_actor_ids_by_target_and_actions.return_value = set()
+        uow.user_reports.get_distinct_reporters_count_by_targets_since.return_value = {}
+        usecase = GetFeedUsecase(
+            uow=uow,
+            ml_service=ml,
+            interaction_policy=InteractionPolicyService(),
+            feed_size=15,
+            ml_top_k=50,
+            report_restriction_threshold=5,
+            report_restriction_window_hours=24,
+        )
 
         result = await usecase.execute(GetFeedInput(user_id=female_user.id.value))
 
@@ -90,7 +114,18 @@ class TestGetFeedUsecase:
         ml = make_ml_service(
             recommendations=[MLRecommendation(in_bank_id="M001", explanation_preview=["new"])]
         )
-        usecase = GetFeedUsecase(uow=uow, ml_service=ml, feed_size=15, ml_top_k=50)
+        uow.user_actions.get_target_ids_by_actor_and_actions.return_value = set()
+        uow.user_actions.get_actor_ids_by_target_and_actions.return_value = set()
+        uow.user_reports.get_distinct_reporters_count_by_targets_since.return_value = {}
+        usecase = GetFeedUsecase(
+            uow=uow,
+            ml_service=ml,
+            interaction_policy=InteractionPolicyService(),
+            feed_size=15,
+            ml_top_k=50,
+            report_restriction_threshold=5,
+            report_restriction_window_hours=24,
+        )
 
         await usecase.execute(GetFeedInput(user_id=female_user.id.value))
 
@@ -107,7 +142,15 @@ class TestGetFeedUsecase:
             recommendations=[MLRecommendation(in_bank_id="M001", explanation_preview=["unused"])]
         )
 
-        usecase = GetFeedUsecase(uow=uow, ml_service=ml, feed_size=15, ml_top_k=50)
+        usecase = GetFeedUsecase(
+            uow=uow,
+            ml_service=ml,
+            interaction_policy=InteractionPolicyService(),
+            feed_size=15,
+            ml_top_k=50,
+            report_restriction_threshold=5,
+            report_restriction_window_hours=24,
+        )
         result = await usecase.execute(GetFeedInput(user_id=uuid4()))
 
         assert result.candidates == []
@@ -122,7 +165,18 @@ class TestGetFeedUsecase:
         uow.viewed_profiles.get_viewed_in_bank_ids.return_value = set()
 
         ml = make_ml_service(recommendations=[])
-        usecase = GetFeedUsecase(uow=uow, ml_service=ml, feed_size=15, ml_top_k=50)
+        uow.user_actions.get_target_ids_by_actor_and_actions.return_value = set()
+        uow.user_actions.get_actor_ids_by_target_and_actions.return_value = set()
+        uow.user_reports.get_distinct_reporters_count_by_targets_since.return_value = {}
+        usecase = GetFeedUsecase(
+            uow=uow,
+            ml_service=ml,
+            interaction_policy=InteractionPolicyService(),
+            feed_size=15,
+            ml_top_k=50,
+            report_restriction_threshold=5,
+            report_restriction_window_hours=24,
+        )
 
         result = await usecase.execute(GetFeedInput(user_id=female_user.id.value))
 
@@ -147,7 +201,18 @@ class TestGetFeedUsecase:
                 for i in range(20)
             ]
         )
-        usecase = GetFeedUsecase(uow=uow, ml_service=ml, feed_size=15, ml_top_k=50)
+        uow.user_actions.get_target_ids_by_actor_and_actions.return_value = set()
+        uow.user_actions.get_actor_ids_by_target_and_actions.return_value = set()
+        uow.user_reports.get_distinct_reporters_count_by_targets_since.return_value = {}
+        usecase = GetFeedUsecase(
+            uow=uow,
+            ml_service=ml,
+            interaction_policy=InteractionPolicyService(),
+            feed_size=15,
+            ml_top_k=50,
+            report_restriction_threshold=5,
+            report_restriction_window_hours=24,
+        )
 
         result = await usecase.execute(GetFeedInput(user_id=female_user.id.value))
 
@@ -165,10 +230,116 @@ class TestGetFeedUsecase:
         uow.viewed_profiles.add_many = AsyncMock()
 
         ml = make_ml_service(recommendations=[], used=False)
-        usecase = GetFeedUsecase(uow=uow, ml_service=ml, feed_size=15, ml_top_k=50)
+        uow.user_actions.get_target_ids_by_actor_and_actions.return_value = set()
+        uow.user_actions.get_actor_ids_by_target_and_actions.return_value = set()
+        uow.user_reports.get_distinct_reporters_count_by_targets_since.return_value = {}
+        usecase = GetFeedUsecase(
+            uow=uow,
+            ml_service=ml,
+            interaction_policy=InteractionPolicyService(),
+            feed_size=15,
+            ml_top_k=50,
+            report_restriction_threshold=5,
+            report_restriction_window_hours=24,
+        )
 
         result = await usecase.execute(GetFeedInput(user_id=current_user.id.value))
 
         assert result.ml_used is False
         assert [candidate.first_name for candidate in result.candidates] == ["Anna", "Oleg"]
         assert all(candidate.explanation == [] for candidate in result.candidates)
+
+    async def test_excludes_users_with_existing_actions_or_blocks(self) -> None:
+        current_user = make_user(gender=Gender.FEMALE, in_bank_id="F001")
+        liked_candidate = make_user(gender=Gender.MALE, in_bank_id="M001")
+        blocked_candidate = make_user(gender=Gender.MALE, in_bank_id="M002")
+        fresh_candidate = make_user(gender=Gender.MALE, in_bank_id="M003")
+
+        uow = mock_uow()
+        uow.users.get_by_id.return_value = current_user
+        uow.users.get_by_in_bank_ids.return_value = [liked_candidate, blocked_candidate, fresh_candidate]
+        uow.viewed_profiles.get_viewed_in_bank_ids.return_value = set()
+        uow.viewed_profiles.add_many = AsyncMock()
+        uow.user_actions.get_target_ids_by_actor_and_actions.return_value = {liked_candidate.id.value}
+        uow.user_actions.get_actor_ids_by_target_and_actions.return_value = {blocked_candidate.id.value}
+        uow.user_reports.get_distinct_reporters_count_by_targets_since.return_value = {}
+
+        ml = make_ml_service(
+            recommendations=[
+                MLRecommendation(in_bank_id="M001", explanation_preview=["liked"]),
+                MLRecommendation(in_bank_id="M002", explanation_preview=["blocked"]),
+                MLRecommendation(in_bank_id="M003", explanation_preview=["fresh"]),
+            ]
+        )
+        usecase = GetFeedUsecase(
+            uow=uow,
+            ml_service=ml,
+            interaction_policy=InteractionPolicyService(),
+            feed_size=15,
+            ml_top_k=50,
+            report_restriction_threshold=5,
+            report_restriction_window_hours=24,
+        )
+
+        result = await usecase.execute(GetFeedInput(user_id=current_user.id.value))
+
+        assert [candidate.user_id for candidate in result.candidates] == [fresh_candidate.id.value]
+
+    async def test_raises_when_current_user_is_restricted(self) -> None:
+        current_user = make_user(gender=Gender.FEMALE, in_bank_id="F001")
+        uow = mock_uow()
+        uow.users.get_by_id.return_value = current_user
+        uow.user_reports.count_distinct_reporters_for_target_since.return_value = 5
+
+        ml = make_ml_service(recommendations=[])
+        usecase = GetFeedUsecase(
+            uow=uow,
+            ml_service=ml,
+            interaction_policy=InteractionPolicyService(),
+            feed_size=15,
+            ml_top_k=50,
+            report_restriction_threshold=5,
+            report_restriction_window_hours=24,
+        )
+
+        with pytest.raises(UserInteractionRestrictedError):
+            await usecase.execute(GetFeedInput(user_id=current_user.id.value))
+
+        ml.get_recommendations.assert_not_called()
+
+    async def test_excludes_report_restricted_candidates(self) -> None:
+        current_user = make_user(gender=Gender.FEMALE, in_bank_id="F001")
+        restricted_candidate = make_user(gender=Gender.MALE, in_bank_id="M001")
+        fresh_candidate = make_user(gender=Gender.MALE, in_bank_id="M002")
+
+        uow = mock_uow()
+        uow.users.get_by_id.return_value = current_user
+        uow.users.get_by_in_bank_ids.return_value = [restricted_candidate, fresh_candidate]
+        uow.viewed_profiles.get_viewed_in_bank_ids.return_value = set()
+        uow.viewed_profiles.add_many = AsyncMock()
+        uow.user_actions.get_target_ids_by_actor_and_actions.return_value = set()
+        uow.user_actions.get_actor_ids_by_target_and_actions.return_value = set()
+        uow.user_reports.get_distinct_reporters_count_by_targets_since.return_value = {
+            restricted_candidate.id.value: 5,
+            fresh_candidate.id.value: 1,
+        }
+
+        ml = make_ml_service(
+            recommendations=[
+                MLRecommendation(in_bank_id="M001", explanation_preview=["restricted"]),
+                MLRecommendation(in_bank_id="M002", explanation_preview=["fresh"]),
+            ]
+        )
+        usecase = GetFeedUsecase(
+            uow=uow,
+            ml_service=ml,
+            interaction_policy=InteractionPolicyService(),
+            feed_size=15,
+            ml_top_k=50,
+            report_restriction_threshold=5,
+            report_restriction_window_hours=24,
+        )
+
+        result = await usecase.execute(GetFeedInput(user_id=current_user.id.value))
+
+        assert [candidate.user_id for candidate in result.candidates] == [fresh_candidate.id.value]

@@ -1,5 +1,6 @@
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from uuid import UUID
 
 from src.domain.user.entities.user import User
 from src.domain.user.value_objects.user_id import UserId
@@ -27,6 +28,14 @@ class SqlAlchemyUserRepository:
             select(UserModel).where(UserModel.id == user_id.value)
         )
         return user_model_to_entity(result) if result else None
+
+    async def get_by_ids(self, user_ids: list[UUID]) -> list[User]:
+        if not user_ids:
+            return []
+        result = await self._session.scalars(
+            select(UserModel).where(UserModel.id.in_(user_ids))
+        )
+        return [user_model_to_entity(model) for model in result.all()]
 
     async def get_by_email(self, email: str) -> User | None:
         result = await self._session.scalar(

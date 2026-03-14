@@ -39,8 +39,13 @@ def mock_uow() -> MagicMock:
     uow.users = AsyncMock()
     uow.refresh_tokens = AsyncMock()
     uow.viewed_profiles = AsyncMock()
+    uow.user_actions = AsyncMock()
+    uow.user_reports = AsyncMock()
     uow.commit = AsyncMock()
     uow.rollback = AsyncMock()
+    uow.user_actions.get_by_users = AsyncMock(return_value=None)
+    uow.user_reports.count_distinct_reporters_for_target_since = AsyncMock(return_value=0)
+    uow.user_reports.get_distinct_reporters_count_by_targets_since = AsyncMock(return_value={})
 
     uow.__aenter__ = AsyncMock(return_value=uow)
     uow.__aexit__ = AsyncMock(return_value=None)

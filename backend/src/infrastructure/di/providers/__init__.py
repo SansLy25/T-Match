@@ -2,6 +2,7 @@ from src.infrastructure.di.providers.auth import AuthUseCaseProvider, PasswordHa
 from src.infrastructure.di.providers.bootstrap import BootstrapProvider
 from src.infrastructure.di.providers.config import ConfigProvider
 from src.infrastructure.di.providers.database import PostgresProvider, UnitOfWorkProvider
+from src.infrastructure.di.providers.interactions import InteractionUseCaseProvider
 from src.infrastructure.di.providers.ml import MLServiceProvider, RecommendationUseCaseProvider
 from src.infrastructure.di.providers.queries import QueryProvider
 from src.infrastructure.di.providers.s3 import S3Provider
@@ -11,6 +12,7 @@ __all__ = [
     "AuthUseCaseProvider",
     "BootstrapProvider",
     "ConfigProvider",
+    "InteractionUseCaseProvider",
     "MLServiceProvider",
     "PasswordHasherProvider",
     "PostgresProvider",
