@@ -139,4 +139,4 @@ class GetFeedUsecase:
                 user.in_bank_id,
             )
             for user in fallback_users
-        ]
+        ][:self._ml_top_k]

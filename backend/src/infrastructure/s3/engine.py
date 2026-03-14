@@ -16,7 +16,7 @@ def _unwrap_secret(value: Any) -> str:
 async def create_s3_client(url: str | None = None) -> Any:
     return session.create_client( # pyright: ignore[reportCallIssue]
         "s3",
-        endpoint_url=url or settings.MINIO_ENDPOINT,
+        endpoint_url=url or settings.MINIO_HOST,
         aws_secret_access_key=_unwrap_secret(settings.MINIO_ROOT_PASSWORD),
         aws_access_key_id=settings.MINIO_ROOT_USER,
         region_name="us-east-1",

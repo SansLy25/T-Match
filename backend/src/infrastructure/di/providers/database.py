@@ -14,7 +14,8 @@ class PostgresProvider(Provider):
     async def get_engine(self, settings: Settings) -> AsyncIterator[AsyncEngine]:
         engine = create_async_engine(
             settings.database_url.get_secret_value(),
-            echo=settings.POSTGRES_ECHO,
+            pool_pre_ping=True,
+            pool_recycle=3600
         )
         yield engine
         await engine.dispose()
