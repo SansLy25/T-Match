@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     MINIO_HOST: str
     HOST_NAME: str
 
+    ML_SERVICE_URL: str
+
     @property
     def database_url(self) -> SecretStr:
         return SecretStr(

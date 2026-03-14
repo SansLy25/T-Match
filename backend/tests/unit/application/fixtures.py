@@ -38,6 +38,7 @@ def mock_uow() -> MagicMock:
     uow = MagicMock(spec=UnitOfWork)
     uow.users = AsyncMock()
     uow.refresh_tokens = AsyncMock()
+    uow.viewed_profiles = AsyncMock()
     uow.commit = AsyncMock()
     uow.rollback = AsyncMock()
 

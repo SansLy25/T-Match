@@ -1,4 +1,4 @@
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from uuid6 import uuid7
@@ -34,12 +34,19 @@ class TestRegisterUserUsecase:
         token_service.create_access_token.return_value = "access_token"
         token_service.create_refresh_token.return_value = "refresh_token"
 
+        transaction_provider = AsyncMock()
+        transaction_provider.get_transactions_for_bank_id.return_value = []
+
+        ml_service = AsyncMock()
+
         usecase = RegisterUserUsecase(
             uow=uow,
             password_hasher=password_hasher,
             token_service=token_service,
             access_token_expire_seconds=3600,
             refresh_token_expire_days=30,
+            transaction_provider=transaction_provider,
+            ml_service=ml_service,
         )
 
         dto = RegisterUserInput(
@@ -71,3 +78,4 @@ class TestRegisterUserUsecase:
         password_hasher.hash.assert_called_once_with("Password123!")
         uow.users.add.assert_called_once()
         uow.commit.assert_called_once()
+        ml_service.register_user.assert_called_once()

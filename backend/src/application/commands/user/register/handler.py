@@ -3,7 +3,9 @@ from datetime import UTC, datetime, timedelta
 from src.application.commands.user.register.dto import RegisterUserInput, RegisterUserOutput
 from src.application.interfaces.password_hasher import PasswordHasher
 from src.application.interfaces.token_service import TokenService
+from src.application.interfaces.transaction_provider import TransactionProvider
 from src.application.interfaces.uow import UnitOfWork
+from src.domain.recommendation.interfaces.ml_service import MLService
 from src.domain.user.entities.refresh_token import RefreshToken
 from src.domain.user.entities.user import User
 
@@ -16,12 +18,16 @@ class RegisterUserUsecase:
         token_service: TokenService,
         access_token_expire_seconds: int,
         refresh_token_expire_days: int,
+        transaction_provider: TransactionProvider,
+        ml_service: MLService,
     ) -> None:
         self._uow = uow
         self._password_hasher = password_hasher
         self._token_service = token_service
         self._access_token_expire_seconds = access_token_expire_seconds
         self._refresh_token_expire_days = refresh_token_expire_days
+        self._transaction_provider = transaction_provider
+        self._ml_service = ml_service
 
     async def execute(self, dto: RegisterUserInput) -> RegisterUserOutput:
         hashed_password = self._password_hasher.hash(dto.password)
@@ -68,6 +74,8 @@ class RegisterUserUsecase:
             await uow.refresh_tokens.add(refresh_token_entity)
             await uow.commit()
 
+        await self._register_user_in_ml(user)
+
         return RegisterUserOutput(
             access_token=access_token,
             refresh_token=refresh_token,
@@ -78,3 +86,7 @@ class RegisterUserUsecase:
             description=user.description,
             photo_file_keys=user.photo_file_keys,
         )
+
+    async def _register_user_in_ml(self, user: User) -> None:
+        transactions = await self._transaction_provider.get_transactions_for_bank_id(user.in_bank_id)
+        await self._ml_service.register_user(user, transactions)

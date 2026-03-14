@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol, Self
 
 if TYPE_CHECKING:
+    from src.domain.recommendation.interfaces.viewed_profile_repository import ViewedProfileRepository
     from src.domain.user.repository.refresh_token import RefreshTokenRepository
     from src.domain.user.repository.user import UserRepository
 
@@ -10,6 +11,7 @@ if TYPE_CHECKING:
 class UnitOfWork(Protocol):
     users: UserRepository
     refresh_tokens: RefreshTokenRepository
+    viewed_profiles: ViewedProfileRepository
 
     async def flush(self) -> None: ...
 

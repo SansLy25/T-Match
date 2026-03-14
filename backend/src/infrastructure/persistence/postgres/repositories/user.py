@@ -34,3 +34,11 @@ class SqlAlchemyUserRepository:
     async def update(self, user: User) -> None:
         model = user_entity_to_model(user)
         await self._session.merge(model)
+
+    async def get_by_in_bank_ids(self, in_bank_ids: list[str]) -> list[User]:
+        if not in_bank_ids:
+            return []
+        result = await self._session.scalars(
+            select(UserModel).where(UserModel.in_bank_id.in_(in_bank_ids))
+        )
+        return [user_model_to_entity(m) for m in result.all()]

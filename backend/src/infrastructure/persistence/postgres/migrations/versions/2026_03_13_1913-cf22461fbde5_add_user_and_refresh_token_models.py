@@ -22,8 +22,6 @@ def upgrade() -> None:
     op.create_table(
         "users",
         sa.Column("first_name", sa.String(), nullable=False),
-        sa.Column("age", sa.Integer(), nullable=False),
-        sa.Column("city", sa.String(), nullable=False),
         sa.Column("second_name", sa.String(), nullable=False),
         sa.Column("email", sa.String(), nullable=False),
         sa.Column("password_hash", sa.String(), nullable=False),

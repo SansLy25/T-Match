@@ -16,3 +16,6 @@ class UserRepository(Protocol):
 
     async def update(self, user: User) -> None:
         pass
+
+    async def get_by_in_bank_ids(self, in_bank_ids: list[str]) -> list["User"]:
+        ...

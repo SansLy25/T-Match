@@ -1,0 +1,151 @@
+from unittest.mock import AsyncMock, MagicMock
+from uuid import uuid4
+
+import pytest
+
+from src.application.commands.recommendation.get_feed.dto import GetFeedInput, GetFeedOutput
+from src.application.commands.recommendation.get_feed.handler import GetFeedUsecase
+from src.domain.recommendation.interfaces.ml_service import MLRecommendation
+from src.domain.user.enums import Gender
+from tests.unit.application.fixtures import make_user, mock_uow
+
+pytestmark = pytest.mark.asyncio
+
+
+def make_ml_service(recommendations: list[MLRecommendation]) -> MagicMock:
+    ml = MagicMock()
+    ml.get_recommendations = AsyncMock(return_value=recommendations)
+    ml.ingest_transactions = AsyncMock()
+    return ml
+
+
+class TestGetFeedUsecase:
+    async def test_returns_opposite_gender_candidates(self) -> None:
+        """Female user gets only male candidates."""
+        female_user = make_user(gender=Gender.FEMALE, in_bank_id="F001")
+        male_user = make_user(gender=Gender.MALE, in_bank_id="M001")
+        another_female = make_user(gender=Gender.FEMALE, in_bank_id="F002")
+
+        uow = mock_uow()
+        uow.users.get_by_id.return_value = female_user
+        uow.users.get_by_in_bank_ids.return_value = [male_user, another_female]
+        uow.viewed_profiles.get_viewed_in_bank_ids.return_value = set()
+        uow.viewed_profiles.add_many = AsyncMock()
+
+        ml = make_ml_service(
+            recommendations=[
+                MLRecommendation(in_bank_id="M001", explanation_preview=["same tastes"]),
+                MLRecommendation(in_bank_id="F002", explanation_preview=["ignored"]),
+            ]
+        )
+        usecase = GetFeedUsecase(uow=uow, ml_service=ml)
+
+        result = await usecase.execute(GetFeedInput(user_id=female_user.id.value))
+
+        assert isinstance(result, GetFeedOutput)
+        assert len(result.candidates) == 1
+        assert result.candidates[0].first_name == male_user.first_name
+        assert result.candidates[0].explanation == ["same tastes"]
+
+    async def test_excludes_already_viewed_candidates(self) -> None:
+        """Previously viewed candidates are not returned."""
+        male_user = make_user(gender=Gender.MALE, in_bank_id="M001")
+        other_male = make_user(gender=Gender.MALE, in_bank_id="M002")
+        female_user = make_user(gender=Gender.FEMALE, in_bank_id="F001")
+
+        uow = mock_uow()
+        uow.users.get_by_id.return_value = female_user
+        # Only M002 passes filter (M001 already viewed)
+        uow.users.get_by_in_bank_ids.return_value = [other_male]
+        uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {"M001"}
+        uow.viewed_profiles.add_many = AsyncMock()
+
+        ml = make_ml_service(
+            recommendations=[
+                MLRecommendation(in_bank_id="M001", explanation_preview=["viewed"]),
+                MLRecommendation(in_bank_id="M002", explanation_preview=["fresh"]),
+            ]
+        )
+        usecase = GetFeedUsecase(uow=uow, ml_service=ml)
+
+        result = await usecase.execute(GetFeedInput(user_id=female_user.id.value))
+
+        assert len(result.candidates) == 1
+        assert result.candidates[0].first_name == other_male.first_name
+        # Confirm M001 was removed before calling get_by_in_bank_ids
+        uow.users.get_by_in_bank_ids.assert_called_once_with(["M002"])
+
+    async def test_marks_returned_candidates_as_viewed(self) -> None:
+        """Candidates that get included in the feed are marked as viewed."""
+        male_user = make_user(gender=Gender.MALE, in_bank_id="M001")
+        female_user = make_user(gender=Gender.FEMALE, in_bank_id="F001")
+
+        uow = mock_uow()
+        uow.users.get_by_id.return_value = female_user
+        uow.users.get_by_in_bank_ids.return_value = [male_user]
+        uow.viewed_profiles.get_viewed_in_bank_ids.return_value = set()
+        uow.viewed_profiles.add_many = AsyncMock()
+
+        ml = make_ml_service(
+            recommendations=[MLRecommendation(in_bank_id="M001", explanation_preview=["new"])]
+        )
+        usecase = GetFeedUsecase(uow=uow, ml_service=ml)
+
+        await usecase.execute(GetFeedInput(user_id=female_user.id.value))
+
+        uow.viewed_profiles.add_many.assert_called_once()
+        added = uow.viewed_profiles.add_many.call_args[0][0]
+        assert len(added) == 1
+        assert added[0].viewed_in_bank_id == "M001"
+        uow.commit.assert_called_once()
+
+    async def test_returns_empty_when_user_not_found(self) -> None:
+        uow = mock_uow()
+        uow.users.get_by_id.return_value = None
+        ml = make_ml_service(
+            recommendations=[MLRecommendation(in_bank_id="M001", explanation_preview=["unused"])]
+        )
+
+        usecase = GetFeedUsecase(uow=uow, ml_service=ml)
+        result = await usecase.execute(GetFeedInput(user_id=uuid4()))
+
+        assert result.candidates == []
+        ml.get_recommendations.assert_not_called()
+
+    async def test_returns_empty_when_ml_returns_no_candidates(self) -> None:
+        female_user = make_user(gender=Gender.FEMALE, in_bank_id="F001")
+
+        uow = mock_uow()
+        uow.users.get_by_id.return_value = female_user
+        uow.viewed_profiles.get_viewed_in_bank_ids.return_value = set()
+
+        ml = make_ml_service(recommendations=[])
+        usecase = GetFeedUsecase(uow=uow, ml_service=ml)
+
+        result = await usecase.execute(GetFeedInput(user_id=female_user.id.value))
+
+        assert result.candidates == []
+        uow.viewed_profiles.add_many.assert_not_called()
+
+    async def test_limits_results_to_15(self) -> None:
+        """Feed is capped at 15 candidates max."""
+        female_user = make_user(gender=Gender.FEMALE, in_bank_id="F001")
+        male_candidates = [make_user(gender=Gender.MALE, in_bank_id=f"M{i:03d}") for i in range(20)]
+
+        uow = mock_uow()
+        uow.users.get_by_id.return_value = female_user
+        uow.users.get_by_in_bank_ids.return_value = male_candidates
+        uow.viewed_profiles.get_viewed_in_bank_ids.return_value = set()
+        uow.viewed_profiles.add_many = AsyncMock()
+
+        ml = make_ml_service(
+            recommendations=[
+                MLRecommendation(in_bank_id=f"M{i:03d}", explanation_preview=[f"reason-{i}"])
+                for i in range(20)
+            ]
+        )
+        usecase = GetFeedUsecase(uow=uow, ml_service=ml)
+
+        result = await usecase.execute(GetFeedInput(user_id=female_user.id.value))
+
+        assert len(result.candidates) == 15

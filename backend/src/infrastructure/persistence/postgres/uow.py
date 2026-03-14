@@ -14,6 +14,7 @@ from src.domain.user.exceptions import (
 )
 from src.infrastructure.persistence.postgres.repositories.refresh_token import SqlAlchemyRefreshTokenRepository
 from src.infrastructure.persistence.postgres.repositories.user import SqlAlchemyUserRepository
+from src.infrastructure.persistence.postgres.repositories.viewed_profile import SqlAlchemyViewedProfileRepository
 
 _CONSTRAINT_MAP: dict[str, tuple[type[AlreadyExistsError], str]] = {
     "uq_users_email": (UserEmailAlreadyExistsError, "email"),
@@ -62,6 +63,7 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
         self._session = self._session_factory()
         self.users = SqlAlchemyUserRepository(self._session)
         self.refresh_tokens = SqlAlchemyRefreshTokenRepository(self._session)
+        self.viewed_profiles = SqlAlchemyViewedProfileRepository(self._session)
         return self
 
     @override
