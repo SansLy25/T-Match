@@ -38,7 +38,7 @@ class S3Service(S3ServiceInterface):
         data: list[FileUploadUrlSchema] = []
 
         for key in keys:
-            url = await self._get_presigned_url("get_object", key, False)
+            url = (await self._get_presigned_url("get_object", key, False)).replace(settings.MINIO_HOST, settings.MINIO_HOST + "/media")
             data.append(FileUploadUrlSchema(key=key, url=url))  # pyright: ignore[reportArgumentType]
 
         return FileDownloadUrlsSchema(urls=data)

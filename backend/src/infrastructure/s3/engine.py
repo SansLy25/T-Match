@@ -20,6 +20,7 @@ async def create_s3_client(url: str | None = None) -> Any:
         aws_secret_access_key=_unwrap_secret(settings.MINIO_ROOT_PASSWORD),
         aws_access_key_id=settings.MINIO_ROOT_USER,
         region_name="us-east-1",
+        verify=False,
         config=Config(signature_version="s3v4", s3={"addressing_style": "path"}), # pyright: ignore[reportArgumentType]
     )
 
