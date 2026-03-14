@@ -55,8 +55,6 @@ services:
       - ./certbot/www:/var/www/certbot
       - ./certbot/conf:/etc/letsencrypt
       - ./nginx/:/etc/nginx/
-    ports:
-      - "80:80"
 
 volumes:
   postgres_data:
