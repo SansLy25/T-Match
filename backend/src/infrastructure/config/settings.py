@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     ML_PHOTO_BASE_URL: str = "https://files.local"
 
     RECOMMENDATIONS_FEED_SIZE: int = 15
-    RECOMMENDATIONS_ML_TOP_K: int = 50
+    RECOMMENDATIONS_ML_TOP_K: int = 15
 
     SEED_DEMO_USERS_ON_STARTUP: bool = True
     SEED_DEMO_USERS_COUNT: int = 150
