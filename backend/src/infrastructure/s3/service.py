@@ -30,7 +30,7 @@ class S3Service(S3ServiceInterface):
     @override
     async def get_upload_url(self, filename: str) -> FileUploadUrlSchema:
         key = f"{uuid.uuid4()!s}_{filename}"
-        url = await self._get_presigned_url("put_object", key, True)
+        url = (await self._get_presigned_url("put_object", key, True)).replace(settings.MINIO_HOST, settings.MINIO_HOST + "/media")
         return FileUploadUrlSchema(key=key, url=url)  # pyright: ignore[reportArgumentType]
 
     @override
