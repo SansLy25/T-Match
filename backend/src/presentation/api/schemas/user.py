@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from src.domain.user.enums import Gender
 
@@ -19,6 +19,15 @@ class UserCreateSchema(BaseModel):
 
 
 class UserLoginSchema(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "email": "seed.user.001@example.com",
+                "password": "Password123!",
+            }
+        }
+    )
+
     email: EmailStr
     password: str
 
