@@ -8,7 +8,6 @@ if TYPE_CHECKING:
     from src.domain.recommendation.interfaces.viewed_profile_repository import ViewedProfileRepository
     from src.domain.user.repository.refresh_token import RefreshTokenRepository
     from src.domain.user.repository.user import UserRepository
-    from src.domain.user.value_objects.user_id import UserId
 
 
 class UnitOfWork(Protocol):

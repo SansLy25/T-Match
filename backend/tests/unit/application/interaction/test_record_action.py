@@ -6,7 +6,7 @@ from src.application.commands.interaction.record_action.dto import RecordUserAct
 from src.application.commands.interaction.record_action.handler import RecordUserActionUsecase
 from src.domain.interaction.enums import UserActionType
 from src.domain.interaction.exceptions import InvalidInteractionError, UserInteractionRestrictedError
-from src.domain.interaction.services import InteractionPolicyService
+from src.domain.interaction.services import InteractionPolicyService, ReportSafetyService
 from tests.unit.application.fixtures import make_user, mock_uow
 
 pytestmark = pytest.mark.asyncio
@@ -23,8 +23,9 @@ class TestRecordUserActionUsecase:
         usecase = RecordUserActionUsecase(
             uow=uow,
             interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             restriction_threshold=5,
-            restriction_window_hours=24,
+            restriction_window_minutes=10,
         )
 
         await usecase.execute(
@@ -46,8 +47,9 @@ class TestRecordUserActionUsecase:
         usecase = RecordUserActionUsecase(
             uow=uow,
             interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             restriction_threshold=5,
-            restriction_window_hours=24,
+            restriction_window_minutes=10,
         )
 
         with pytest.raises(InvalidInteractionError):
@@ -73,8 +75,9 @@ class TestRecordUserActionUsecase:
         usecase = RecordUserActionUsecase(
             uow=uow,
             interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             restriction_threshold=5,
-            restriction_window_hours=24,
+            restriction_window_minutes=10,
         )
 
         await usecase.execute(
@@ -111,8 +114,9 @@ class TestRecordUserActionUsecase:
         usecase = RecordUserActionUsecase(
             uow=uow,
             interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             restriction_threshold=5,
-            restriction_window_hours=24,
+            restriction_window_minutes=10,
         )
 
         await usecase.execute(
@@ -138,8 +142,9 @@ class TestRecordUserActionUsecase:
         usecase = RecordUserActionUsecase(
             uow=uow,
             interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             restriction_threshold=5,
-            restriction_window_hours=24,
+            restriction_window_minutes=10,
         )
 
         await usecase.execute(
@@ -166,8 +171,9 @@ class TestRecordUserActionUsecase:
         usecase = RecordUserActionUsecase(
             uow=uow,
             interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             restriction_threshold=5,
-            restriction_window_hours=24,
+            restriction_window_minutes=10,
         )
 
         with pytest.raises(UserInteractionRestrictedError):
@@ -191,8 +197,9 @@ class TestRecordUserActionUsecase:
         usecase = RecordUserActionUsecase(
             uow=uow,
             interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             restriction_threshold=5,
-            restriction_window_hours=24,
+            restriction_window_minutes=10,
         )
 
         with pytest.raises(InvalidInteractionError):

@@ -4,7 +4,7 @@ import aiohttp
 from dishka import Provider, Scope, provide
 
 from src.application.commands.recommendation.get_feed.handler import GetFeedUsecase
-from src.domain.interaction.services import InteractionPolicyService
+from src.domain.interaction.services import ReportSafetyService
 from src.domain.recommendation.interfaces.ml_service import MLService
 from src.infrastructure.config.settings import Settings
 from src.infrastructure.integrations.ml.service import AiohttpMLService
@@ -40,15 +40,15 @@ class RecommendationUseCaseProvider(Provider):
         self,
         uow: SqlAlchemyUnitOfWork,
         ml_service: MLService,
-        interaction_policy: InteractionPolicyService,
+        report_safety: ReportSafetyService,
         settings: Settings,
     ) -> GetFeedUsecase:
         return GetFeedUsecase(
             uow=uow,
             ml_service=ml_service,
-            interaction_policy=interaction_policy,
+            report_safety=report_safety,
             feed_size=settings.RECOMMENDATIONS_FEED_SIZE,
             ml_top_k=settings.RECOMMENDATIONS_ML_TOP_K,
             report_restriction_threshold=settings.REPORT_RESTRICTION_THRESHOLD,
-            report_restriction_window_hours=settings.REPORT_RESTRICTION_WINDOW_HOURS,
+            report_restriction_window_minutes=settings.REPORT_RESTRICTION_WINDOW_MINUTES,
         )

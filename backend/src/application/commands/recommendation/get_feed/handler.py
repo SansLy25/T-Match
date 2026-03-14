@@ -1,4 +1,3 @@
-from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from src.application.commands.recommendation.get_feed.dto import (
@@ -8,7 +7,7 @@ from src.application.commands.recommendation.get_feed.dto import (
 )
 from src.application.interfaces.uow import UnitOfWork
 from src.domain.interaction.enums import UserActionType
-from src.domain.interaction.services import InteractionPolicyService
+from src.domain.interaction.services import ReportSafetyService
 from src.domain.recommendation.entities.viewed_profile import ViewedProfile
 from src.domain.recommendation.interfaces.ml_service import MLRecommendation, MLService
 from src.domain.user.entities.user import User
@@ -21,19 +20,19 @@ class GetFeedUsecase:
         self,
         uow: UnitOfWork,
         ml_service: MLService,
-        interaction_policy: InteractionPolicyService,
+        report_safety: ReportSafetyService,
         feed_size: int,
         ml_top_k: int,
         report_restriction_threshold: int,
-        report_restriction_window_hours: int,
+        report_restriction_window_minutes: int,
     ) -> None:
         self._uow = uow
         self._ml_service = ml_service
-        self._interaction_policy = interaction_policy
+        self._report_safety = report_safety
         self._feed_size = feed_size
         self._ml_top_k = ml_top_k
         self._report_restriction_threshold = report_restriction_threshold
-        self._report_restriction_window_hours = report_restriction_window_hours
+        self._report_restriction_window_minutes = report_restriction_window_minutes
 
     async def execute(self, dto: GetFeedInput) -> GetFeedOutput:
         user_id = UserId(dto.user_id)
@@ -43,13 +42,11 @@ class GetFeedUsecase:
             if current_user is None:
                 return GetFeedOutput(candidates=[], ml_used=False)
 
-            reports_count = await uow.user_reports.count_distinct_reporters_for_target_since(
+            await self._report_safety.ensure_user_is_not_banned_by_reports(
+                user_reports=uow.user_reports,
                 target_user_id=user_id,
-                since=datetime.now(UTC) - timedelta(hours=self._report_restriction_window_hours),
-            )
-            self._interaction_policy.ensure_user_can_interact(
-                unique_reporters_count=reports_count,
                 threshold=self._report_restriction_threshold,
+                window_minutes=self._report_restriction_window_minutes,
             )
 
             ml_result = await self._ml_service.get_recommendations(
@@ -194,18 +191,9 @@ class GetFeedUsecase:
         uow: UnitOfWork,
         user_ids: list[UUID],
     ) -> set[UUID]:
-        if self._report_restriction_threshold <= 0:
-            return set()
-
-        report_counts = await uow.user_reports.get_distinct_reporters_count_by_targets_since(
+        return await self._report_safety.get_banned_user_ids(
+            user_reports=uow.user_reports,
             user_ids=user_ids,
-            since=datetime.now(UTC) - timedelta(hours=self._report_restriction_window_hours),
+            threshold=self._report_restriction_threshold,
+            window_minutes=self._report_restriction_window_minutes,
         )
-        return {
-            user_id
-            for user_id, reporters_count in report_counts.items()
-            if self._interaction_policy.is_restricted_by_reports(
-                unique_reporters_count=reporters_count,
-                threshold=self._report_restriction_threshold,
-            )
-        }

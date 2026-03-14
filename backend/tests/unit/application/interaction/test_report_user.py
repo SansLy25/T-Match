@@ -6,7 +6,7 @@ from src.application.commands.interaction.report_user.dto import ReportUserInput
 from src.application.commands.interaction.report_user.handler import ReportUserUsecase
 from src.domain.interaction.exceptions import InvalidInteractionError, UserInteractionRestrictedError
 from src.domain.interaction.enums import ReportReason, UserActionType
-from src.domain.interaction.services import InteractionPolicyService
+from src.domain.interaction.services import InteractionPolicyService, ReportSafetyService
 from tests.unit.application.fixtures import make_user, mock_uow
 
 pytestmark = pytest.mark.asyncio
@@ -23,8 +23,9 @@ class TestReportUserUsecase:
         usecase = ReportUserUsecase(
             uow=uow,
             interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             restriction_threshold=5,
-            restriction_window_hours=24,
+            restriction_window_minutes=10,
         )
 
         await usecase.execute(
@@ -49,8 +50,9 @@ class TestReportUserUsecase:
         usecase = ReportUserUsecase(
             uow=uow,
             interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             restriction_threshold=5,
-            restriction_window_hours=24,
+            restriction_window_minutes=10,
         )
 
         with pytest.raises(InvalidInteractionError):
@@ -76,8 +78,9 @@ class TestReportUserUsecase:
         usecase = ReportUserUsecase(
             uow=uow,
             interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             restriction_threshold=5,
-            restriction_window_hours=24,
+            restriction_window_minutes=10,
         )
 
         with pytest.raises(UserInteractionRestrictedError):
@@ -103,8 +106,9 @@ class TestReportUserUsecase:
         usecase = ReportUserUsecase(
             uow=uow,
             interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             restriction_threshold=5,
-            restriction_window_hours=24,
+            restriction_window_minutes=10,
         )
 
         with pytest.raises(InvalidInteractionError):

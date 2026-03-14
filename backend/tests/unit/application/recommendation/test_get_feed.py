@@ -6,7 +6,7 @@ import pytest
 from src.application.commands.recommendation.get_feed.dto import GetFeedInput, GetFeedOutput
 from src.application.commands.recommendation.get_feed.handler import GetFeedUsecase
 from src.domain.interaction.exceptions import UserInteractionRestrictedError
-from src.domain.interaction.services import InteractionPolicyService
+from src.domain.interaction.services import ReportSafetyService
 from src.domain.recommendation.interfaces.ml_service import MLRecommendation, MLRecommendationResult
 from src.domain.user.enums import Gender
 from tests.unit.application.fixtures import make_user, mock_uow
@@ -48,11 +48,11 @@ class TestGetFeedUsecase:
         usecase = GetFeedUsecase(
             uow=uow,
             ml_service=ml,
-            interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             feed_size=15,
             ml_top_k=50,
             report_restriction_threshold=5,
-            report_restriction_window_hours=24,
+            report_restriction_window_minutes=10,
         )
         result = await usecase.execute(GetFeedInput(user_id=female_user.id.value))
 
@@ -86,11 +86,11 @@ class TestGetFeedUsecase:
         usecase = GetFeedUsecase(
             uow=uow,
             ml_service=ml,
-            interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             feed_size=15,
             ml_top_k=50,
             report_restriction_threshold=5,
-            report_restriction_window_hours=24,
+            report_restriction_window_minutes=10,
         )
 
         result = await usecase.execute(GetFeedInput(user_id=female_user.id.value))
@@ -120,11 +120,11 @@ class TestGetFeedUsecase:
         usecase = GetFeedUsecase(
             uow=uow,
             ml_service=ml,
-            interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             feed_size=15,
             ml_top_k=50,
             report_restriction_threshold=5,
-            report_restriction_window_hours=24,
+            report_restriction_window_minutes=10,
         )
 
         await usecase.execute(GetFeedInput(user_id=female_user.id.value))
@@ -145,11 +145,11 @@ class TestGetFeedUsecase:
         usecase = GetFeedUsecase(
             uow=uow,
             ml_service=ml,
-            interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             feed_size=15,
             ml_top_k=50,
             report_restriction_threshold=5,
-            report_restriction_window_hours=24,
+            report_restriction_window_minutes=10,
         )
         result = await usecase.execute(GetFeedInput(user_id=uuid4()))
 
@@ -171,11 +171,11 @@ class TestGetFeedUsecase:
         usecase = GetFeedUsecase(
             uow=uow,
             ml_service=ml,
-            interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             feed_size=15,
             ml_top_k=50,
             report_restriction_threshold=5,
-            report_restriction_window_hours=24,
+            report_restriction_window_minutes=10,
         )
 
         result = await usecase.execute(GetFeedInput(user_id=female_user.id.value))
@@ -207,11 +207,11 @@ class TestGetFeedUsecase:
         usecase = GetFeedUsecase(
             uow=uow,
             ml_service=ml,
-            interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             feed_size=15,
             ml_top_k=50,
             report_restriction_threshold=5,
-            report_restriction_window_hours=24,
+            report_restriction_window_minutes=10,
         )
 
         result = await usecase.execute(GetFeedInput(user_id=female_user.id.value))
@@ -236,11 +236,11 @@ class TestGetFeedUsecase:
         usecase = GetFeedUsecase(
             uow=uow,
             ml_service=ml,
-            interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             feed_size=15,
             ml_top_k=50,
             report_restriction_threshold=5,
-            report_restriction_window_hours=24,
+            report_restriction_window_minutes=10,
         )
 
         result = await usecase.execute(GetFeedInput(user_id=current_user.id.value))
@@ -274,11 +274,11 @@ class TestGetFeedUsecase:
         usecase = GetFeedUsecase(
             uow=uow,
             ml_service=ml,
-            interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             feed_size=15,
             ml_top_k=50,
             report_restriction_threshold=5,
-            report_restriction_window_hours=24,
+            report_restriction_window_minutes=10,
         )
 
         result = await usecase.execute(GetFeedInput(user_id=current_user.id.value))
@@ -295,11 +295,11 @@ class TestGetFeedUsecase:
         usecase = GetFeedUsecase(
             uow=uow,
             ml_service=ml,
-            interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             feed_size=15,
             ml_top_k=50,
             report_restriction_threshold=5,
-            report_restriction_window_hours=24,
+            report_restriction_window_minutes=10,
         )
 
         with pytest.raises(UserInteractionRestrictedError):
@@ -333,11 +333,11 @@ class TestGetFeedUsecase:
         usecase = GetFeedUsecase(
             uow=uow,
             ml_service=ml,
-            interaction_policy=InteractionPolicyService(),
+            report_safety=ReportSafetyService(),
             feed_size=15,
             ml_top_k=50,
             report_restriction_threshold=5,
-            report_restriction_window_hours=24,
+            report_restriction_window_minutes=10,
         )
 
         result = await usecase.execute(GetFeedInput(user_id=current_user.id.value))
