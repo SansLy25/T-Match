@@ -3,6 +3,7 @@ from src.infrastructure.di.providers.config import ConfigProvider
 from src.infrastructure.di.providers.database import PostgresProvider, UnitOfWorkProvider
 from src.infrastructure.di.providers.queries import QueryProvider
 from src.infrastructure.di.providers.s3 import S3Provider
+from src.infrastructure.di.providers.transactions import TransactionIntegrationProvider
 
 __all__ = [
     "AuthUseCaseProvider",
@@ -12,5 +13,6 @@ __all__ = [
     "QueryProvider",
     "S3Provider",
     "TokenServiceProvider",
+    "TransactionIntegrationProvider",
     "UnitOfWorkProvider",
 ]

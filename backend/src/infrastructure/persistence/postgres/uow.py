@@ -1,6 +1,6 @@
 import re
 from collections.abc import Mapping
-from typing import Any, Self, cast
+from typing import Any, Self, cast, override
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -57,12 +57,14 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
             raise RuntimeError(msg)
         return self._session
 
+    @override
     async def __aenter__(self) -> Self:
         self._session: AsyncSession = self._session_factory()
         self.users = SqlAlchemyUserRepository(self._session)
         self.refresh_tokens = SqlAlchemyRefreshTokenRepository(self._session)
         return self
 
+    @override
     async def __aexit__(
         self,
         exc_type: type[BaseException] | None,
@@ -73,6 +75,7 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
             await self._session.rollback()
         await self._session.close()
 
+    @override
     async def flush(self) -> None:
         try:
             await self._session.flush()
@@ -80,6 +83,7 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
             await self._session.rollback()
             _raise_for_integrity(exc)
 
+    @override
     async def commit(self) -> None:
         try:
             await self._session.commit()
@@ -87,5 +91,6 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
             await self._session.rollback()
             _raise_for_integrity(exc)
 
+    @override
     async def rollback(self) -> None:
         await self._session.rollback()

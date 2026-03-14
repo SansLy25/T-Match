@@ -8,6 +8,7 @@ from src.infrastructure.di.providers import (
     QueryProvider,
     S3Provider,
     TokenServiceProvider,
+    TransactionIntegrationProvider,
     UnitOfWorkProvider,
 )
 
@@ -21,5 +22,6 @@ def create_container() -> AsyncContainer:
         QueryProvider(),
         S3Provider(),
         TokenServiceProvider(),
+        TransactionIntegrationProvider(),
         UnitOfWorkProvider(),
     )
