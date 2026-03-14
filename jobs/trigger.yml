@@ -5,3 +5,9 @@ trigger-infra:
     project: team-25/infra
     branch: main
     strategy: depend
+  only:
+    - main
+    - master
+  variables:
+    BACKEND_REGISTRY_IMAGE: $CI_REGISTRY_IMAGE
+    BACKEND_SERVICE_SHA: $CI_COMMIT_SHA
