@@ -16,7 +16,7 @@ class S3Service(S3ServiceInterface):
     async def _get_presigned_url(self, operation_type: str, key: str) -> str:
         url = await self.s3_client.generate_presigned_url(
             operation_type,
-            Params={"Bucket": settings.MINIO_BUCKET, "Key": key},
+            Params={"Bucket": settings.MINIO_BUCKET, "Key": key, "ContentType": "*/*"},
             ExpiresIn=3600,
         )
 
