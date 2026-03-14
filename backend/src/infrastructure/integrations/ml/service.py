@@ -42,6 +42,7 @@ class AiohttpMLService(MLService):
             "display_name": f"{user.first_name} {user.second_name}",
             "age": user.age,
             "bio": user.description,
+            "gender": str(user.gender).lower(),
             "photo_url": self._build_photo_url(user),
             "party_rk": user.in_bank_id,
             "lifestyle_tags": [],

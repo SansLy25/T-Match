@@ -3,7 +3,6 @@ from pathlib import Path
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-BACKEND_DIR = Path(__file__).resolve().parents[3]
 REPO_DIR = Path(__file__).resolve().parents[4]
 
 
@@ -54,9 +53,6 @@ class Settings(BaseSettings):
             f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD.get_secret_value()}@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
         )
 
-    @property
-    def seed_demo_users_data_path(self) -> Path:
-        return BACKEND_DIR / "src" / "infrastructure" / "bootstrap" / "demo_users_data.json"
 
 
 settings = Settings()  # pyright: ignore[reportCallIssue]

@@ -63,7 +63,7 @@ class DemoUsersSeeder:
         if not self._settings.SEED_DEMO_USERS_ON_STARTUP:
             return
 
-        seed_payload = self._load_seed_payload(self._settings.seed_demo_users_data_path)
+        seed_payload = self._load_seed_payload(Path(__file__).parent / "demo_users_data.json")
         avatars = [SeedAvatar(**avatar) for avatar in seed_payload["avatars"]]
         user_records = [
             SeedUserRecord(
