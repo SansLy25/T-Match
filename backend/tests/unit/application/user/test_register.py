@@ -44,6 +44,8 @@ class TestRegisterUserUsecase:
 
         dto = RegisterUserInput(
             first_name="First",
+            city="Moscow",
+            age=40,
             second_name="Second",
             gender=Gender.MALE,
             in_bank_id="123456",

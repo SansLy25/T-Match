@@ -10,6 +10,8 @@ class RegisterUserInput:
     second_name: str
     gender: Gender
     in_bank_id: str
+    city: str
+    age: int
     email: str
     password: str
     description: str | None = None

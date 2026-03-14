@@ -1,4 +1,4 @@
-from sqlalchemy import ARRAY, String
+from sqlalchemy import ARRAY, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.domain.user.enums import Gender
@@ -11,6 +11,8 @@ class UserModel(Base):
     first_name: Mapped[str] = mapped_column(String)
     second_name: Mapped[str] = mapped_column(String)
     gender: Mapped[Gender] = mapped_column()
+    age: Mapped[int] = mapped_column(Integer)
+    city: Mapped[str] = mapped_column(String)
     in_bank_id: Mapped[str] = mapped_column(String)
     email: Mapped[str] = mapped_column(String, unique=True)
     password_hash: Mapped[str] = mapped_column(String)

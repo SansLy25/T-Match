@@ -9,6 +9,8 @@ class UserCreateSchema(BaseModel):
     first_name: str = Field(..., min_length=2, max_length=50)
     second_name: str = Field(..., min_length=2, max_length=50)
     gender: Gender
+    age: int
+    city: str
     email: EmailStr
     in_bank_id: str
     description: str | None = None

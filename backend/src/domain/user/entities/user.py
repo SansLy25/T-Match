@@ -18,6 +18,8 @@ class User(BaseEntity):
     first_name: str
     second_name: str
     gender: Gender
+    age: int
+    city: str
     in_bank_id: str
     email: str
     description: str | None
@@ -26,6 +28,8 @@ class User(BaseEntity):
 
     def __post_init__(self) -> None:
         self._validate_and_normalize_email()
+        if not (14 < self.age < 100):
+            raise InvalidUserDataError("Age must be between 14 and 100")
 
     @property
     def ready_to_give(self) -> bool:

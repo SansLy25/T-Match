@@ -37,6 +37,8 @@ async def register(
                 description=body.description,
                 photo_file_keys=body.photo_file_keys,
                 password=body.password,
+                age=body.age,
+                city=body.city
             )
         )
     except UserAlreadyExistsError as exc:

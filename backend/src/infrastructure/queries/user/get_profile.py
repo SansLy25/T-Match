@@ -20,6 +20,8 @@ class SqlAlchemyGetProfileQueryHandler(GetProfileQueryHandlerInterface):
             raise UserNotFoundError(msg)
 
         return GetProfileOutput(
+            city=user_model.city,
+            age=user_model.age,
             user_id=user_model.id,
             first_name=user_model.first_name,
             second_name=user_model.second_name,

@@ -29,6 +29,8 @@ class RegisterUserUsecase:
         user = User(
             id=None,  # pyright: ignore
             first_name=dto.first_name,
+            age=dto.age,
+            city=dto.city,
             second_name=dto.second_name,
             gender=dto.gender,
             in_bank_id=dto.in_bank_id,

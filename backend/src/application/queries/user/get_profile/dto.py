@@ -12,6 +12,8 @@ class GetProfileInput:
 @dataclass(frozen=True)
 class GetProfileOutput:
     user_id: UUID
+    age: int
+    city: str
     first_name: str
     second_name: str
     email: str
