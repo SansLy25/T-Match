@@ -1,3 +1,4 @@
+from src.domain.user.entities.user import User
 from src.application.commands.recommendation.get_feed.dto import (
     GetFeedInput,
     GetFeedOutput,
@@ -30,7 +31,6 @@ class GetFeedUsecase:
             if current_user is None:
                 return GetFeedOutput(candidates=[])
 
-            # 1. Get ML candidate in_bank_ids
             ml_recommendations = await self._ml_service.get_recommendations(
                 in_bank_id=current_user.in_bank_id,
                 top_k=_ML_TOP_K,
@@ -55,7 +55,7 @@ class GetFeedUsecase:
             }
 
             opposite_gender = Gender.FEMALE if current_user.gender == Gender.MALE else Gender.MALE
-            filtered_recommendations: list[tuple[MLRecommendation, object]] = [
+            filtered_recommendations: list[tuple[MLRecommendation, User]] = [
                 (recommendation, candidate_user)
                 for recommendation in fresh_recommendations
                 if (candidate_user := candidate_users_by_bank_id.get(recommendation.in_bank_id)) is not None
