@@ -5,11 +5,11 @@ from src.application.commands.recommendation.get_feed.dto import (
     GetFeedOutput,
     RecommendedUserOutput,
 )
+from src.application.interfaces.ml_service import MLRecommendation, MLService
 from src.application.interfaces.uow import UnitOfWork
 from src.domain.interaction.enums import UserActionType
 from src.domain.interaction.services import ReportSafetyService
 from src.domain.recommendation.entities.viewed_profile import ViewedProfile
-from src.domain.recommendation.interfaces.ml_service import MLRecommendation, MLService
 from src.domain.user.entities.user import User
 from src.domain.user.enums import Gender
 from src.domain.user.value_objects.user_id import UserId

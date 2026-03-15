@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.domain.common.exceptions import BaseDomainError
-from src.domain.recommendation.interfaces.ml_service import MLRecommendation, MLRecommendationResult, MLService
+from src.application.interfaces.ml_service import MLRecommendation, MLRecommendationResult, MLService
 from src.domain.user.entities.transaction import Transaction
 from src.domain.user.entities.user import User
 
@@ -81,28 +81,54 @@ class MockMLService(MLService):
 
 
 @dataclass
-class ChatCreatedPushCall:
+class MatchPushCall:
     recipient_user_id: str
     matched_user_id: str
     chat_id: str
 
 
+@dataclass
+class MessageReceivedPushCall:
+    recipient_user_id: str
+    sender_user_id: str
+    chat_id: str
+    text: str
+
+
 class MockPushNotificationService(PushNotificationService):
     def __init__(self) -> None:
-        self.chat_created_calls: list[ChatCreatedPushCall] = []
+        self.match_calls: list[MatchPushCall] = []
+        self.message_received_calls: list[MessageReceivedPushCall] = []
 
-    async def send_chat_created_notification(
+    async def send_match_notification(
         self,
         *,
         recipient: User,
         matched_user: User,
         chat_id: UUID,
     ) -> None:
-        self.chat_created_calls.append(
-            ChatCreatedPushCall(
+        self.match_calls.append(
+            MatchPushCall(
                 recipient_user_id=str(recipient.id.value),
                 matched_user_id=str(matched_user.id.value),
                 chat_id=str(chat_id),
+            )
+        )
+
+    async def send_message_received_notification(
+        self,
+        *,
+        recipient: User,
+        sender: User,
+        chat_id: UUID,
+        text: str,
+    ) -> None:
+        self.message_received_calls.append(
+            MessageReceivedPushCall(
+                recipient_user_id=str(recipient.id.value),
+                sender_user_id=str(sender.id.value),
+                chat_id=str(chat_id),
+                text=text,
             )
         )
 

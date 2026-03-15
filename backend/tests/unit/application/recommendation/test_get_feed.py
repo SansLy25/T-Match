@@ -7,7 +7,7 @@ from src.application.commands.recommendation.get_feed.dto import GetFeedInput, G
 from src.application.commands.recommendation.get_feed.handler import GetFeedUsecase
 from src.domain.interaction.exceptions import UserInteractionRestrictedError
 from src.domain.interaction.services import ReportSafetyService
-from src.domain.recommendation.interfaces.ml_service import MLRecommendation, MLRecommendationResult
+from src.application.interfaces.ml_service import MLRecommendation, MLRecommendationResult
 from src.domain.user.enums import Gender
 from tests.unit.application.fixtures import make_user, mock_uow
 

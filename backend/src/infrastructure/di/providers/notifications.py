@@ -2,7 +2,7 @@ from dishka import Provider, Scope, provide
 
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.infrastructure.config.settings import Settings
-from src.infrastructure.notifications.firebase import (
+from src.infrastructure.integrations.notifications.firebase import (
     FirebasePushNotificationService,
     NoOpPushNotificationService,
 )

@@ -21,7 +21,7 @@ class FirebasePushNotificationService(PushNotificationService):
         self._app = self._get_or_create_app(credentials_path)
         self._android_channel_id = android_channel_id
 
-    async def send_chat_created_notification(
+    async def send_match_notification(
         self,
         *,
         recipient: User,
@@ -34,11 +34,11 @@ class FirebasePushNotificationService(PushNotificationService):
         message = messaging.Message(
             token=recipient.android_push_token,
             notification=messaging.Notification(
-                title="New chat created",
-                body=f"You matched with {matched_user.first_name}",
+                title="У вас новый мэтч",
+                body=f"Вы понравились друг другу с {matched_user.first_name}",
             ),
             data={
-                "type": "chat_created",
+                "type": "match",
                 "chat_id": str(chat_id),
                 "matched_user_id": str(matched_user.id.value),
                 "matched_user_first_name": matched_user.first_name,
@@ -53,7 +53,43 @@ class FirebasePushNotificationService(PushNotificationService):
         try:
             messaging.send(message, app=self._app)
         except Exception:
-            logger.exception("Failed to send Firebase chat notification to user_id=%s", recipient.id.value)
+            logger.exception("Failed to send Firebase match notification to user_id=%s", recipient.id.value)
+
+    async def send_message_received_notification(
+        self,
+        *,
+        recipient: User,
+        sender: User,
+        chat_id: UUID,
+        text: str,
+    ) -> None:
+        if not recipient.android_push_token:
+            return
+
+        preview = text if len(text) <= 120 else f"{text[:117]}..."
+        message = messaging.Message(
+            token=recipient.android_push_token,
+            notification=messaging.Notification(
+                title=f"Новое сообщение от {sender.first_name}",
+                body=preview,
+            ),
+            data={
+                "type": "message_received",
+                "chat_id": str(chat_id),
+                "sender_user_id": str(sender.id.value),
+                "sender_first_name": sender.first_name,
+            },
+            android=messaging.AndroidConfig(
+                priority="high",
+                notification=messaging.AndroidNotification(
+                    channel_id=self._android_channel_id,
+                ),
+            ),
+        )
+        try:
+            messaging.send(message, app=self._app)
+        except Exception:
+            logger.exception("Failed to send Firebase message notification to user_id=%s", recipient.id.value)
 
     def _get_or_create_app(self, credentials_path: str) -> firebase_admin.App:
         app_name = "dating-backend"
@@ -65,7 +101,7 @@ class FirebasePushNotificationService(PushNotificationService):
 
 
 class NoOpPushNotificationService(PushNotificationService):
-    async def send_chat_created_notification(
+    async def send_match_notification(
         self,
         *,
         recipient: User,
@@ -73,3 +109,13 @@ class NoOpPushNotificationService(PushNotificationService):
         chat_id: UUID,
     ) -> None:
         _ = (recipient, matched_user, chat_id)
+
+    async def send_message_received_notification(
+        self,
+        *,
+        recipient: User,
+        sender: User,
+        chat_id: UUID,
+        text: str,
+    ) -> None:
+        _ = (recipient, sender, chat_id, text)

@@ -4,8 +4,8 @@ import aiohttp
 from dishka import Provider, Scope, provide
 
 from src.application.commands.recommendation.get_feed.handler import GetFeedUsecase
+from src.application.interfaces.ml_service import MLService
 from src.domain.interaction.services import ReportSafetyService
-from src.domain.recommendation.interfaces.ml_service import MLService
 from src.infrastructure.config.settings import Settings
 from src.infrastructure.integrations.ml.service import AiohttpMLService
 from src.infrastructure.persistence.postgres.uow import SqlAlchemyUnitOfWork

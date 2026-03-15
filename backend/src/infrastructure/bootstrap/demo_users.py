@@ -12,8 +12,8 @@ from botocore.exceptions import ClientError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from uuid6 import uuid7
 
+from src.application.interfaces.ml_service import MLService
 from src.application.interfaces.password_hasher import PasswordHasher
-from src.domain.recommendation.interfaces.ml_service import MLService
 from src.domain.user.entities.user import User
 from src.domain.user.enums import Gender
 from src.domain.user.value_objects.user_id import UserId

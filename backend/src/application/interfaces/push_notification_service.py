@@ -6,10 +6,19 @@ from src.domain.user.entities.user import User
 
 
 class PushNotificationService(Protocol):
-    async def send_chat_created_notification(
+    async def send_match_notification(
         self,
         *,
         recipient: User,
         matched_user: User,
         chat_id: UUID,
+    ) -> None: ...
+
+    async def send_message_received_notification(
+        self,
+        *,
+        recipient: User,
+        sender: User,
+        chat_id: UUID,
+        text: str,
     ) -> None: ...

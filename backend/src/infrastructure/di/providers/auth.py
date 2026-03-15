@@ -4,10 +4,10 @@ from src.application.commands.user.authenticate.handler import AuthenticateUseca
 from src.application.commands.user.refresh_token.handler import RefreshTokenUsecase
 from src.application.commands.user.register.handler import RegisterUserUsecase
 from src.application.commands.user.update_profile.handler import UpdateProfileUsecase
+from src.application.interfaces.ml_service import MLService
 from src.application.interfaces.password_hasher import PasswordHasher
 from src.application.interfaces.token_service import TokenService
 from src.application.interfaces.transaction_provider import TransactionProvider
-from src.domain.recommendation.interfaces.ml_service import MLService
 from src.infrastructure.auth.password_hasher import Argon2PasswordHasher
 from src.infrastructure.auth.token_service import JWTTokenService
 from src.infrastructure.config.settings import Settings

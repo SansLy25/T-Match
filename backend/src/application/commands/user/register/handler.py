@@ -1,11 +1,11 @@
 from datetime import UTC, datetime, timedelta
 
 from src.application.commands.user.register.dto import RegisterUserInput, RegisterUserOutput
+from src.application.interfaces.ml_service import MLService
 from src.application.interfaces.password_hasher import PasswordHasher
 from src.application.interfaces.token_service import TokenService
 from src.application.interfaces.transaction_provider import TransactionProvider
 from src.application.interfaces.uow import UnitOfWork
-from src.domain.recommendation.interfaces.ml_service import MLService
 from src.domain.user.entities.refresh_token import RefreshToken
 from src.domain.user.entities.user import User
 from src.domain.user.value_objects.user_id import UserId

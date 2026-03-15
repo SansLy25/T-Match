@@ -1,10 +1,10 @@
 from unittest.mock import AsyncMock
+from uuid import uuid4
 
 import pytest
 
 from src.application.commands.interaction.block_user.dto import BlockUserInput
 from src.application.commands.interaction.block_user.handler import BlockUserUsecase
-from src.application.commands.interaction.common import InteractionActionExecutor
 from src.application.commands.interaction.dislike_user.dto import DislikeUserInput
 from src.application.commands.interaction.dislike_user.handler import DislikeUserUsecase
 from src.application.commands.interaction.like_user.dto import LikeUserInput
@@ -12,27 +12,56 @@ from src.application.commands.interaction.like_user.handler import LikeUserUseca
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.domain.chat.entities.chat import Chat
 from src.domain.chat.enums import ChatStatus
+from src.domain.user.exceptions import UserNotFoundError
 from src.domain.interaction.entities.match import Match
 from src.domain.interaction.enums import UserActionType
 from src.domain.interaction.exceptions import InvalidInteractionError, UserInteractionRestrictedError
-from src.domain.interaction.services import InteractionPolicyService, ReportSafetyService
+from src.domain.interaction.services import (
+    BlockActionService,
+    DislikeActionService,
+    InteractionPolicyService,
+    LikeActionService,
+    ReportSafetyService,
+)
 from tests.unit.application.fixtures import make_user, mock_uow
 
 pytestmark = pytest.mark.asyncio
 
 
 class TestInteractionUsecases:
-    def _make_executor(self, uow) -> InteractionActionExecutor:
+    def _make_kwargs(self, uow) -> dict:
         push_service = AsyncMock(spec=PushNotificationService)
-        push_service.send_chat_created_notification = AsyncMock()
-        return InteractionActionExecutor(
-            uow=uow,
-            interaction_policy=InteractionPolicyService(),
-            report_safety=ReportSafetyService(),
-            push_notification_service=push_service,
-            restriction_threshold=5,
-            restriction_window_minutes=10,
-        )
+        push_service.send_match_notification = AsyncMock()
+        push_service.send_message_received_notification = AsyncMock()
+        return {
+            "uow": uow,
+            "interaction_policy": InteractionPolicyService(),
+            "report_safety": ReportSafetyService(),
+            "like_action_service": LikeActionService(),
+            "push_notification_service": push_service,
+            "restriction_threshold": 5,
+            "restriction_window_minutes": 10,
+        }
+
+    def _make_base_kwargs(self, uow) -> dict:
+        return {
+            "uow": uow,
+            "interaction_policy": InteractionPolicyService(),
+            "report_safety": ReportSafetyService(),
+            "dislike_action_service": DislikeActionService(),
+            "restriction_threshold": 5,
+            "restriction_window_minutes": 10,
+        }
+
+    def _make_block_kwargs(self, uow) -> dict:
+        return {
+            "uow": uow,
+            "interaction_policy": InteractionPolicyService(),
+            "report_safety": ReportSafetyService(),
+            "block_action_service": BlockActionService(),
+            "restriction_threshold": 5,
+            "restriction_window_minutes": 10,
+        }
 
     async def test_like_returns_match_payload_when_mutual_like(self) -> None:
         actor = make_user(first_name="Anna")
@@ -47,7 +76,7 @@ class TestInteractionUsecases:
             ]
         )
 
-        usecase = LikeUserUsecase(self._make_executor(uow))
+        usecase = LikeUserUsecase(**self._make_kwargs(uow))
         result = await usecase.execute(
             LikeUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
         )
@@ -57,6 +86,7 @@ class TestInteractionUsecases:
         uow.chats.add.assert_called_once()
         assert isinstance(uow.matches.add.call_args[0][0], Match)
         assert isinstance(uow.chats.add.call_args[0][0], Chat)
+        usecase._push_notification_service.send_match_notification.assert_awaited()
 
     async def test_like_is_idempotent_for_same_action(self) -> None:
         actor = make_user()
@@ -67,7 +97,7 @@ class TestInteractionUsecases:
         uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {target.in_bank_id}
         uow.user_actions.get_by_users.return_value = existing_action
 
-        usecase = LikeUserUsecase(self._make_executor(uow))
+        usecase = LikeUserUsecase(**self._make_kwargs(uow))
         result = await usecase.execute(
             LikeUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
         )
@@ -75,6 +105,7 @@ class TestInteractionUsecases:
         assert result.is_match is False
         uow.user_actions.upsert.assert_not_called()
         uow.commit.assert_not_called()
+        usecase._push_notification_service.send_match_notification.assert_not_called()
 
     async def test_dislike_updates_action(self) -> None:
         actor = make_user()
@@ -85,7 +116,7 @@ class TestInteractionUsecases:
         uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {target.in_bank_id}
         uow.user_actions.get_by_users.return_value = existing_action
 
-        usecase = DislikeUserUsecase(self._make_executor(uow))
+        usecase = DislikeUserUsecase(**self._make_base_kwargs(uow))
         await usecase.execute(
             DislikeUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
         )
@@ -103,7 +134,7 @@ class TestInteractionUsecases:
         uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {target.in_bank_id}
         uow.chats.get_by_users.return_value = existing_chat
 
-        usecase = BlockUserUsecase(self._make_executor(uow))
+        usecase = BlockUserUsecase(**self._make_block_kwargs(uow))
         await usecase.execute(
             BlockUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
         )
@@ -111,17 +142,67 @@ class TestInteractionUsecases:
         assert existing_chat.status == ChatStatus.BLOCKED
         uow.chats.update.assert_called_once_with(existing_chat)
 
-    async def test_executor_rejects_self_interaction(self) -> None:
+    async def test_like_rejects_target_that_was_not_seen_in_feed(self) -> None:
+        actor = make_user()
+        target = make_user(email="target@example.com", in_bank_id="999")
+        uow = mock_uow()
+        uow.users.get_by_id = AsyncMock(side_effect=[actor, target])
+        uow.viewed_profiles.get_viewed_in_bank_ids.return_value = set()
+
+        usecase = LikeUserUsecase(**self._make_kwargs(uow))
+
+        with pytest.raises(InvalidInteractionError):
+            await usecase.execute(
+                LikeUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
+            )
+
+        uow.user_actions.upsert.assert_not_called()
+        uow.commit.assert_not_called()
+
+    async def test_block_is_idempotent_for_same_action(self) -> None:
+        actor = make_user()
+        target = make_user(email="target@example.com", in_bank_id="999")
+        existing_action = type("ActionStub", (), {"action_type": UserActionType.BLOCK})()
+        uow = mock_uow()
+        uow.users.get_by_id = AsyncMock(side_effect=[actor, target])
+        uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {target.in_bank_id}
+        uow.user_actions.get_by_users.return_value = existing_action
+
+        usecase = BlockUserUsecase(**self._make_block_kwargs(uow))
+        await usecase.execute(
+            BlockUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
+        )
+
+        uow.user_actions.upsert.assert_not_called()
+        uow.chats.update.assert_not_called()
+        uow.commit.assert_not_called()
+
+    async def test_dislike_rejects_missing_target(self) -> None:
         actor = make_user()
         uow = mock_uow()
-        usecase = BlockUserUsecase(self._make_executor(uow))
+        uow.users.get_by_id = AsyncMock(side_effect=[actor, None])
+
+        usecase = DislikeUserUsecase(**self._make_base_kwargs(uow))
+
+        with pytest.raises(UserNotFoundError):
+            await usecase.execute(
+                DislikeUserInput(actor_user_id=actor.id.value, target_user_id=uuid4())
+            )
+
+        uow.user_actions.upsert.assert_not_called()
+        uow.commit.assert_not_called()
+
+    async def test_usecase_rejects_self_interaction(self) -> None:
+        actor = make_user()
+        uow = mock_uow()
+        usecase = BlockUserUsecase(**self._make_block_kwargs(uow))
 
         with pytest.raises(InvalidInteractionError):
             await usecase.execute(
                 BlockUserInput(actor_user_id=actor.id.value, target_user_id=actor.id.value)
             )
 
-    async def test_executor_rejects_restricted_actor(self) -> None:
+    async def test_usecase_rejects_restricted_actor(self) -> None:
         actor = make_user()
         target = make_user(email="target@example.com", in_bank_id="999")
         uow = mock_uow()
@@ -129,7 +210,7 @@ class TestInteractionUsecases:
         uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {target.in_bank_id}
         uow.user_reports.count_distinct_reporters_for_target_since.return_value = 5
 
-        usecase = DislikeUserUsecase(self._make_executor(uow))
+        usecase = DislikeUserUsecase(**self._make_base_kwargs(uow))
         with pytest.raises(UserInteractionRestrictedError):
             await usecase.execute(
                 DislikeUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)

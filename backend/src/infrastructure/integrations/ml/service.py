@@ -4,7 +4,7 @@ from typing import Any, override
 
 import aiohttp
 
-from src.domain.recommendation.interfaces.ml_service import (
+from src.application.interfaces.ml_service import (
     MLRecommendation,
     MLRecommendationResult,
     MLService,

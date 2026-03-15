@@ -1,8 +1,8 @@
 from dishka import Provider, Scope, provide
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from src.application.interfaces.ml_service import MLService
 from src.application.interfaces.password_hasher import PasswordHasher
-from src.domain.recommendation.interfaces.ml_service import MLService
 from src.infrastructure.bootstrap import DemoUsersSeeder
 from src.infrastructure.config.settings import Settings
 

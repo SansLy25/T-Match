@@ -1,22 +1,63 @@
-from src.application.commands.interaction.common import InteractionActionExecutor
+from src.application.commands.interaction.common import BaseActionUseCase
 from src.application.commands.interaction.like_user.dto import LikeUserInput, LikeUserOutput
-from src.domain.interaction.enums import UserActionType
+from src.application.interfaces.push_notification_service import PushNotificationService
+from src.domain.interaction.services import LikeActionService
+from src.domain.user.entities.user import User
 from src.domain.user.value_objects.user_id import UserId
 
 
-class LikeUserUsecase:
-    def __init__(self, executor: InteractionActionExecutor) -> None:
-        self._executor = executor
+class LikeUserUsecase(BaseActionUseCase):
+    def __init__(
+        self,
+        *,
+        like_action_service: LikeActionService,
+        push_notification_service: PushNotificationService,
+        **kwargs,
+    ) -> None:
+        super().__init__(**kwargs)
+        self._like_action_service = like_action_service
+        self._push_notification_service = push_notification_service
 
     async def execute(self, dto: LikeUserInput) -> LikeUserOutput:
-        created_match, chat = await self._executor.execute(
-            actor_user_id=UserId(dto.actor_user_id),
-            target_user_id=UserId(dto.target_user_id),
-            action_type=UserActionType.LIKE,
-        )
+        actor_user_id = UserId(dto.actor_user_id)
+        target_user_id = UserId(dto.target_user_id)
+        actor: User | None = None
+        target: User | None = None
+
+        async with self._uow:
+            context = await self._prepare_action_context(
+                actor_user_id=actor_user_id,
+                target_user_id=target_user_id,
+            )
+            actor = context.actor
+            target = context.target
+            result = await self._like_action_service.execute(
+                user_actions=self._uow.user_actions,
+                matches=self._uow.matches,
+                chats=self._uow.chats,
+                actor_user_id=actor_user_id,
+                target_user_id=target_user_id,
+            )
+            if result.action_changed:
+                await self._uow.commit()
+        if actor is None or target is None:
+            raise RuntimeError("Action context was not prepared")
+
+        if result.created_match is not None and result.chat is not None:
+            await self._push_notification_service.send_match_notification(
+                recipient=actor,
+                matched_user=target,
+                chat_id=result.chat.id,
+            )
+            await self._push_notification_service.send_match_notification(
+                recipient=target,
+                matched_user=actor,
+                chat_id=result.chat.id,
+            )
+
         return LikeUserOutput(
-            is_match=created_match is not None,
-            match_id=getattr(created_match, "id", None),
-            matched_user_id=dto.target_user_id if created_match is not None else None,
-            chat_id=getattr(chat, "id", None) if created_match is not None else None,
+            is_match=result.created_match is not None,
+            match_id=getattr(result.created_match, "id", None),
+            matched_user_id=dto.target_user_id if result.created_match is not None else None,
+            chat_id=getattr(result.chat, "id", None) if result.created_match is not None else None,
         )

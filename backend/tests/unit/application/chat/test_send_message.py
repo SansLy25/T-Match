@@ -1,9 +1,11 @@
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
 
 from src.application.commands.chat.send_message.dto import SendChatMessageInput
 from src.application.commands.chat.send_message.handler import SendChatMessageUsecase
+from src.application.interfaces.push_notification_service import PushNotificationService
 from src.domain.chat.entities.chat import Chat
 from src.domain.chat.enums import ChatStatus
 from src.domain.chat.exceptions import ChatAccessDeniedError, ChatClosedError, ChatNotFoundError
@@ -19,8 +21,12 @@ class TestSendChatMessageUsecase:
         chat = Chat.create(first_user_id=sender.id, second_user_id=counterpart.id)
         uow = mock_uow()
         uow.chats.get_by_id.return_value = chat
+        uow.users.get_by_id = AsyncMock(side_effect=[sender, counterpart])
+        push_service = AsyncMock(spec=PushNotificationService)
+        push_service.send_match_notification = AsyncMock()
+        push_service.send_message_received_notification = AsyncMock()
 
-        usecase = SendChatMessageUsecase(uow=uow)
+        usecase = SendChatMessageUsecase(uow=uow, push_notification_service=push_service)
         result = await usecase.execute(
             SendChatMessageInput(
                 chat_id=uuid4() if chat.id is None else chat.id,
@@ -32,13 +38,17 @@ class TestSendChatMessageUsecase:
         assert result.message_id is not None
         uow.chat_messages.add.assert_called_once()
         uow.commit.assert_called_once()
+        push_service.send_message_received_notification.assert_awaited_once()
 
     async def test_rejects_missing_chat(self) -> None:
         sender = make_user()
         uow = mock_uow()
         uow.chats.get_by_id.return_value = None
+        push_service = AsyncMock(spec=PushNotificationService)
+        push_service.send_match_notification = AsyncMock()
+        push_service.send_message_received_notification = AsyncMock()
 
-        usecase = SendChatMessageUsecase(uow=uow)
+        usecase = SendChatMessageUsecase(uow=uow, push_notification_service=push_service)
         with pytest.raises(ChatNotFoundError):
             await usecase.execute(
                 SendChatMessageInput(
@@ -47,6 +57,7 @@ class TestSendChatMessageUsecase:
                     text="message-text",
                 )
             )
+        push_service.send_message_received_notification.assert_not_called()
 
     async def test_rejects_non_participant(self) -> None:
         sender = make_user()
@@ -56,8 +67,11 @@ class TestSendChatMessageUsecase:
         )
         uow = mock_uow()
         uow.chats.get_by_id.return_value = chat
+        push_service = AsyncMock(spec=PushNotificationService)
+        push_service.send_match_notification = AsyncMock()
+        push_service.send_message_received_notification = AsyncMock()
 
-        usecase = SendChatMessageUsecase(uow=uow)
+        usecase = SendChatMessageUsecase(uow=uow, push_notification_service=push_service)
         with pytest.raises(ChatAccessDeniedError):
             await usecase.execute(
                 SendChatMessageInput(
@@ -66,6 +80,7 @@ class TestSendChatMessageUsecase:
                     text="message-text",
                 )
             )
+        push_service.send_message_received_notification.assert_not_called()
 
     async def test_rejects_blocked_chat(self) -> None:
         sender = make_user()
@@ -74,8 +89,11 @@ class TestSendChatMessageUsecase:
         chat.status = ChatStatus.BLOCKED
         uow = mock_uow()
         uow.chats.get_by_id.return_value = chat
+        push_service = AsyncMock(spec=PushNotificationService)
+        push_service.send_match_notification = AsyncMock()
+        push_service.send_message_received_notification = AsyncMock()
 
-        usecase = SendChatMessageUsecase(uow=uow)
+        usecase = SendChatMessageUsecase(uow=uow, push_notification_service=push_service)
         with pytest.raises(ChatClosedError):
             await usecase.execute(
                 SendChatMessageInput(
@@ -84,3 +102,6 @@ class TestSendChatMessageUsecase:
                     text="message-text",
                 )
             )
+        uow.chat_messages.add.assert_not_called()
+        uow.commit.assert_not_called()
+        push_service.send_message_received_notification.assert_not_called()

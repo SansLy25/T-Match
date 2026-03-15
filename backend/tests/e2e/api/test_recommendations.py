@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from src.domain.recommendation.interfaces.ml_service import MLRecommendation
+from src.application.interfaces.ml_service import MLRecommendation
 
 MALE_IN_BANK_ID = "4b7922bbac8d164280ca0649bf858fdb1f50d2522a334780507c1be8f7fc6d37"
 FEMALE_IN_BANK_ID = "1be3e6e36b2d171e89efd10e8b26c4380a046fcb789f5e516d4da6d3f9434ff9"

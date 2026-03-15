@@ -115,14 +115,76 @@ def test_mutual_like_creates_match_and_creates_chat(client, mock_ml_service, moc
     assert [item["first_name"] for item in first_matches.json()] == ["Oleg"]
     assert [item["first_name"] for item in second_matches.json()] == ["Anna"]
 
-    assert len(mock_push_service.chat_created_calls) == 2
-    assert {call.recipient_user_id for call in mock_push_service.chat_created_calls} == {
+    assert len(mock_push_service.match_calls) == 2
+    assert {call.recipient_user_id for call in mock_push_service.match_calls} == {
         first_user["user"]["id"],
         second_user["user"]["id"],
     }
-    assert {call.chat_id for call in mock_push_service.chat_created_calls} == {chat_id}
+    assert {call.chat_id for call in mock_push_service.match_calls} == {chat_id}
 
     first_chat = client.get(f"/api/v1/chats/{chat_id}", headers=_auth_headers(first_token))
     assert first_chat.status_code == 200
     assert first_chat.json()["status"] == "OPEN"
     assert first_chat.json()["messages"] == []
+
+
+def test_like_requires_target_to_be_shown_in_feed(client, mock_ml_service) -> None:
+    mock_ml_service.available = False
+
+    suffix = uuid4().hex[:8]
+    actor_email = f"anna.{suffix}@example.com"
+    target_email = f"oleg.{suffix}@example.com"
+
+    actor = _register_user(
+        client,
+        email=actor_email,
+        first_name="Anna",
+        second_name=f"Demo-{suffix}",
+        gender="FEMALE",
+        in_bank_id=f"FEMALE-{suffix}",
+    )
+    target = _register_user(
+        client,
+        email=target_email,
+        first_name="Oleg",
+        second_name=f"Demo-{suffix}",
+        gender="MALE",
+        in_bank_id=f"MALE-{suffix}",
+    )
+
+    actor_token = _login(client, email=actor_email)
+
+    response = client.post(
+        "/api/v1/interactions/likes",
+        headers=_auth_headers(actor_token),
+        json={"target_user_id": target["user"]["id"]},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["message"] == "User can interact only with a profile that was already shown in the feed"
+
+
+def test_like_rejects_self_interaction(client, mock_ml_service) -> None:
+    mock_ml_service.available = False
+
+    suffix = uuid4().hex[:8]
+    email = f"anna.{suffix}@example.com"
+
+    actor = _register_user(
+        client,
+        email=email,
+        first_name="Anna",
+        second_name=f"Demo-{suffix}",
+        gender="FEMALE",
+        in_bank_id=f"FEMALE-{suffix}",
+    )
+    actor_token = _login(client, email=email)
+
+    response = client.post(
+        "/api/v1/interactions/likes",
+        headers=_auth_headers(actor_token),
+        json={"target_user_id": actor["user"]["id"]},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["message"] == "User cannot interact with themselves"
