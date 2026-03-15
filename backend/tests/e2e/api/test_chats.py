@@ -160,6 +160,24 @@ def test_chat_lifecycle(client, mock_ml_service, mock_push_service) -> None:
     )
     assert blocked_send.status_code == 400
 
+    unblock_response = client.post(
+        "/api/v1/interactions/unblocks",
+        headers=_auth_headers(second_token),
+        json={"target_user_id": first_user["user"]["id"]},
+    )
+    assert unblock_response.status_code == 204
+
+    reopened_chat = client.get(f"/api/v1/chats/{chat_id}", headers=_auth_headers(first_token))
+    assert reopened_chat.status_code == 200
+    assert reopened_chat.json()["status"] == "OPEN"
+
+    reopened_send = client.post(
+        f"/api/v1/chats/{chat_id}/messages",
+        headers=_auth_headers(first_token),
+        json={"text": "message-2"},
+    )
+    assert reopened_send.status_code == 201
+
     delete_response = client.delete(f"/api/v1/chats/{chat_id}", headers=_auth_headers(first_token))
     assert delete_response.status_code == 204
 

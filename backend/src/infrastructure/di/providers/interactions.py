@@ -4,6 +4,7 @@ from src.application.commands.interaction.block_user.handler import BlockUserUse
 from src.application.commands.interaction.dislike_user.handler import DislikeUserUsecase
 from src.application.commands.interaction.like_user.handler import LikeUserUsecase
 from src.application.commands.interaction.report_user.handler import ReportUserUsecase
+from src.application.commands.interaction.unblock_user.handler import UnblockUserUsecase
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.domain.interaction.services import (
     BlockActionService,
@@ -11,6 +12,7 @@ from src.domain.interaction.services import (
     InteractionPolicyService,
     LikeActionService,
     ReportSafetyService,
+    UnblockActionService,
 )
 from src.infrastructure.config.settings import Settings
 from src.infrastructure.persistence.postgres.uow import SqlAlchemyUnitOfWork
@@ -38,6 +40,10 @@ class InteractionUseCaseProvider(Provider):
     @provide(scope=Scope.APP)
     def provide_block_action_service(self) -> BlockActionService:
         return BlockActionService()
+
+    @provide(scope=Scope.APP)
+    def provide_unblock_action_service(self) -> UnblockActionService:
+        return UnblockActionService()
 
     @provide(scope=Scope.REQUEST)
     def provide_like_user_usecase(
@@ -107,6 +113,24 @@ class InteractionUseCaseProvider(Provider):
             uow=uow,
             interaction_policy=interaction_policy,
             report_safety=report_safety,
+            restriction_threshold=settings.REPORT_RESTRICTION_THRESHOLD,
+            restriction_window_minutes=settings.REPORT_RESTRICTION_WINDOW_MINUTES,
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def provide_unblock_user_usecase(
+        self,
+        uow: SqlAlchemyUnitOfWork,
+        interaction_policy: InteractionPolicyService,
+        report_safety: ReportSafetyService,
+        unblock_action_service: UnblockActionService,
+        settings: Settings,
+    ) -> UnblockUserUsecase:
+        return UnblockUserUsecase(
+            uow=uow,
+            interaction_policy=interaction_policy,
+            report_safety=report_safety,
+            unblock_action_service=unblock_action_service,
             restriction_threshold=settings.REPORT_RESTRICTION_THRESHOLD,
             restriction_window_minutes=settings.REPORT_RESTRICTION_WINDOW_MINUTES,
         )

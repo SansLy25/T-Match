@@ -49,6 +49,7 @@ def mock_uow() -> MagicMock:
     uow.commit = AsyncMock()
     uow.rollback = AsyncMock()
     uow.user_actions.get_by_users = AsyncMock(return_value=None)
+    uow.user_actions.delete_by_users = AsyncMock()
     uow.user_reports.count_distinct_reporters_for_target_since = AsyncMock(return_value=0)
     uow.user_reports.get_distinct_reporters_count_by_targets_since = AsyncMock(return_value={})
     uow.matches.get_by_users = AsyncMock(return_value=None)

@@ -6,6 +6,7 @@ class ErrorCode(StrEnum):
     VALIDATION_ERROR = "validation_error"
     UNAUTHORIZED = "unauthorized"
     FORBIDDEN = "forbidden"
+    BANNED = "banned"
     NOT_FOUND = "not_found"
     CONFLICT = "conflict"
     INTERNAL_ERROR = "internal_error"

@@ -106,7 +106,7 @@ def test_banned_user_cannot_record_actions(client, mock_ml_service) -> None:
     )
 
     assert action_response.status_code == 403
-    assert action_response.json()["code"] == "forbidden"
+    assert action_response.json()["code"] == "banned"
 
 
 def test_banned_user_cannot_get_feed(client, mock_ml_service) -> None:
@@ -142,4 +142,4 @@ def test_banned_user_cannot_get_feed(client, mock_ml_service) -> None:
     feed_response = client.get("/api/v1/recommendations", headers=_auth_headers(banned_token))
 
     assert feed_response.status_code == 403
-    assert feed_response.json()["code"] == "forbidden"
+    assert feed_response.json()["code"] == "banned"

@@ -9,6 +9,8 @@ from src.application.commands.interaction.dislike_user.dto import DislikeUserInp
 from src.application.commands.interaction.dislike_user.handler import DislikeUserUsecase
 from src.application.commands.interaction.like_user.dto import LikeUserInput
 from src.application.commands.interaction.like_user.handler import LikeUserUsecase
+from src.application.commands.interaction.unblock_user.dto import UnblockUserInput
+from src.application.commands.interaction.unblock_user.handler import UnblockUserUsecase
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.domain.chat.entities.chat import Chat
 from src.domain.chat.enums import ChatStatus
@@ -22,6 +24,7 @@ from src.domain.interaction.services import (
     InteractionPolicyService,
     LikeActionService,
     ReportSafetyService,
+    UnblockActionService,
 )
 from tests.unit.application.fixtures import make_user, mock_uow
 
@@ -59,6 +62,16 @@ class TestInteractionUsecases:
             "interaction_policy": InteractionPolicyService(),
             "report_safety": ReportSafetyService(),
             "block_action_service": BlockActionService(),
+            "restriction_threshold": 5,
+            "restriction_window_minutes": 10,
+        }
+
+    def _make_unblock_kwargs(self, uow) -> dict:
+        return {
+            "uow": uow,
+            "interaction_policy": InteractionPolicyService(),
+            "report_safety": ReportSafetyService(),
+            "unblock_action_service": UnblockActionService(),
             "restriction_threshold": 5,
             "restriction_window_minutes": 10,
         }
@@ -141,6 +154,29 @@ class TestInteractionUsecases:
 
         assert existing_chat.status == ChatStatus.BLOCKED
         uow.chats.update.assert_called_once_with(existing_chat)
+
+    async def test_unblock_removes_block_and_reopens_chat(self) -> None:
+        actor = make_user()
+        target = make_user(email="target@example.com", in_bank_id="999")
+        existing_action = type("ActionStub", (), {"action_type": UserActionType.BLOCK})()
+        existing_chat = Chat.create(first_user_id=actor.id, second_user_id=target.id)
+        existing_chat.block(actor.id)
+        uow = mock_uow()
+        uow.users.get_by_id = AsyncMock(side_effect=[actor, target])
+        uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {target.in_bank_id}
+        uow.user_actions.get_by_users = AsyncMock(side_effect=[existing_action, None])
+        uow.chats.get_by_users.return_value = existing_chat
+
+        usecase = UnblockUserUsecase(**self._make_unblock_kwargs(uow))
+        await usecase.execute(
+            UnblockUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
+        )
+
+        uow.user_actions.delete_by_users.assert_called_once()
+        assert existing_chat.status == ChatStatus.OPEN
+        assert existing_chat.blocked_by_user_id is None
+        uow.chats.update.assert_called_once_with(existing_chat)
+        uow.commit.assert_called_once()
 
     async def test_like_rejects_target_that_was_not_seen_in_feed(self) -> None:
         actor = make_user()

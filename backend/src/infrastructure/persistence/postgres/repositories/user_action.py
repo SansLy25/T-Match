@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -48,6 +48,18 @@ class SqlAlchemyUserActionRepository:
                 "action_type": action.action_type,
                 "updated_at": action.updated_at,
             },
+        )
+        await self._session.execute(stmt)
+
+    async def delete_by_users(
+        self,
+        *,
+        actor_user_id: UserId,
+        target_user_id: UserId,
+    ) -> None:
+        stmt = delete(UserActionModel).where(
+            UserActionModel.actor_user_id == actor_user_id.value,
+            UserActionModel.target_user_id == target_user_id.value,
         )
         await self._session.execute(stmt)
 

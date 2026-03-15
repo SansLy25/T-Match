@@ -63,7 +63,7 @@ async def domain_error_handler(request: Request, exc: BaseDomainError) -> JSONRe
         code = ErrorCode.FORBIDDEN
     elif isinstance(exc, UserInteractionRestrictedError):
         status_code = status.HTTP_403_FORBIDDEN
-        code = ErrorCode.FORBIDDEN
+        code = ErrorCode.BANNED
     else:
         status_code = status.HTTP_400_BAD_REQUEST
         code = ErrorCode.BAD_REQUEST

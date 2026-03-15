@@ -42,6 +42,11 @@ class Chat(BaseEntity):
         self.blocked_by_user_id = blocked_by_user_id
         self._touch()
 
+    def unblock(self) -> None:
+        self.status = ChatStatus.OPEN
+        self.blocked_by_user_id = None
+        self._touch()
+
     def ensure_writable(self) -> None:
         if self.status != ChatStatus.OPEN:
             msg = "Messages cannot be sent to a closed chat"

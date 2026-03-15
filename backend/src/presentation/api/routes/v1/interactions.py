@@ -9,6 +9,8 @@ from src.application.commands.interaction.like_user.dto import LikeUserInput
 from src.application.commands.interaction.like_user.handler import LikeUserUsecase
 from src.application.commands.interaction.report_user.dto import ReportUserInput
 from src.application.commands.interaction.report_user.handler import ReportUserUsecase
+from src.application.commands.interaction.unblock_user.dto import UnblockUserInput
+from src.application.commands.interaction.unblock_user.handler import UnblockUserUsecase
 from src.application.queries.interaction.list_matches.dto import ListMatchesInput
 from src.application.queries.interaction.list_matches.interface import ListMatchesQueryHandlerInterface
 from src.presentation.api.dependencies.security import CurrentUserId
@@ -65,6 +67,21 @@ async def block_user(
 ) -> Response:
     await usecase.execute(
         BlockUserInput(
+            actor_user_id=user_id.value,
+            target_user_id=body.target_user_id,
+        )
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/unblocks", status_code=status.HTTP_204_NO_CONTENT)
+async def unblock_user(
+    body: InteractionTargetSchema,
+    user_id: CurrentUserId,
+    usecase: FromDishka[UnblockUserUsecase],
+) -> Response:
+    await usecase.execute(
+        UnblockUserInput(
             actor_user_id=user_id.value,
             target_user_id=body.target_user_id,
         )

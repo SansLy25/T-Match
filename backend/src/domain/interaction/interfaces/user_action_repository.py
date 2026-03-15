@@ -9,6 +9,13 @@ from src.domain.user.value_objects.user_id import UserId
 class UserActionRepository(Protocol):
     async def upsert(self, action: UserAction) -> None: ...
 
+    async def delete_by_users(
+        self,
+        *,
+        actor_user_id: UserId,
+        target_user_id: UserId,
+    ) -> None: ...
+
     async def get_by_users(
         self,
         *,
