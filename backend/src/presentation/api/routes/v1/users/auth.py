@@ -16,7 +16,22 @@ from src.presentation.api.schemas.user import (
 router = APIRouter(prefix="/users/auth", tags=["Пользователи"], route_class=DishkaRoute)
 
 
-@router.post("/register", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    status_code=status.HTTP_201_CREATED,
+    summary="Регистрация пользователя",
+    description=(
+        "ВНИМАНИЕ: Этот эндпоинт тестовый, и добавлен для удобства тестирования и проверки, потому что "
+        "наш кейс подразумевает нахождение приложения в экосистеме банка, соотственно доступ к данным "
+        "пользователя из банка и системе авторизации, которые должны подтягиваться сами при login."
+    ),
+    response_description="Созданный пользователь и токены авторизации.",
+    responses={
+        201: {"description": "Пользователь успешно зарегистрирован."},
+        409: {"description": "Пользователь с таким email уже существует."},
+        422: {"description": "Некорректные входные данные."},
+    },
+)
 async def register(
     body: UserCreateSchema,
     usecase: FromDishka[RegisterUserUsecase],
@@ -53,7 +68,17 @@ async def register(
     return UserRegisterSchema(user=user_read, tokens=tokens)
 
 
-@router.post("/login")
+@router.post(
+    "/login",
+    summary="Вход в систему",
+    description="Авторизует пользователя по email и паролю и возвращает новую пару токенов.",
+    response_description="Access и refresh токены пользователя.",
+    responses={
+        200: {"description": "Пользователь успешно авторизован."},
+        401: {"description": "Неверный email или пароль."},
+        422: {"description": "Некорректные входные данные."},
+    },
+)
 async def login(
     body: UserLoginSchema,
     usecase: FromDishka[AuthenticateUsecase],

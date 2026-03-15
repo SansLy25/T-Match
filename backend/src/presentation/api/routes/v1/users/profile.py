@@ -10,7 +10,21 @@ from src.presentation.api.schemas.user import UserReadSchema, UserUpdateProfileS
 
 router = APIRouter(prefix="/users/profile", tags=["Пользователи"], route_class=DishkaRoute)
 
-@router.get("", status_code=status.HTTP_200_OK)
+
+@router.get(
+    "",
+    status_code=status.HTTP_200_OK,
+    summary="Получить профиль текущего пользователя",
+    description=(
+        "Возвращает данные авторизованного пользователя. "
+        "Поле `ready_to_give` показывает, достаточно ли заполнен профиль для участия в рекомендациях."
+    ),
+    response_description="Текущий профиль пользователя.",
+    responses={
+        200: {"description": "Профиль успешно получен."},
+        401: {"description": "Пользователь не авторизован."},
+    },
+)
 async def get_profile(
     user_id: CurrentUserId,
     query_handler: FromDishka[GetProfileQueryHandlerInterface],
@@ -30,7 +44,22 @@ async def get_profile(
     )
 
 
-@router.patch("", status_code=status.HTTP_200_OK)
+@router.patch(
+    "",
+    status_code=status.HTTP_200_OK,
+    summary="Обновить профиль текущего пользователя",
+    description=(
+        "Частично обновляет редактируемые поля профиля. "
+        "Поле `android_push_token` можно передать для установки или обновления токена, "
+        "а `null` очищает сохранённый токен."
+    ),
+    response_description="Актуальное состояние профиля после обновления.",
+    responses={
+        200: {"description": "Профиль успешно обновлён."},
+        401: {"description": "Пользователь не авторизован."},
+        422: {"description": "Некорректные входные данные."},
+    },
+)
 async def update_profile(
     body: UserUpdateProfileSchema,
     user_id: CurrentUserId,

@@ -1,5 +1,6 @@
+from typing import Annotated
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Path, Response, status
 from uuid import UUID
 
 from src.application.commands.chat.delete_chat.dto import DeleteChatInput
@@ -20,10 +21,23 @@ from src.presentation.api.schemas.chat import (
     SentChatMessageSchema,
 )
 
-router = APIRouter(prefix="/chats", tags=["Chats"], route_class=DishkaRoute)
+router = APIRouter(prefix="/chats", tags=["Чаты"], route_class=DishkaRoute)
 
 
-@router.get("", status_code=status.HTTP_200_OK)
+@router.get(
+    "",
+    status_code=status.HTTP_200_OK,
+    summary="Получить список чатов",
+    description=(
+        "Возвращает все чаты текущего пользователя. Чат всегда содержит только двух участников. "
+        "Даже если пользователь ограничен по жалобам, он всё равно может читать список чатов."
+    ),
+    response_description="Список чатов текущего пользователя.",
+    responses={
+        200: {"description": "Список чатов успешно получен."},
+        401: {"description": "Пользователь не авторизован."},
+    },
+)
 async def list_chats(
     user_id: CurrentUserId,
     query_handler: FromDishka[ListChatsQueryHandlerInterface],
@@ -46,9 +60,24 @@ async def list_chats(
     ]
 
 
-@router.get("/{chat_id}", status_code=status.HTTP_200_OK)
+@router.get(
+    "/{chat_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Получить чат по идентификатору",
+    description=(
+        "Возвращает состояние чата, собеседника и сообщения. Сообщения доступны только "
+        "участникам чата. В закрытом (`BLOCKED`) чате чтение доступно, но запись запрещена."
+    ),
+    response_description="Полное состояние чата с сообщениями.",
+    responses={
+        200: {"description": "Чат успешно получен."},
+        401: {"description": "Пользователь не авторизован."},
+        403: {"description": "Пользователь не состоит в этом чате."},
+        404: {"description": "Чат не найден."},
+    },
+)
 async def get_chat(
-    chat_id: UUID,
+    chat_id: Annotated[UUID, Path(description="Идентификатор чата.")],
     user_id: CurrentUserId,
     query_handler: FromDishka[GetChatQueryHandlerInterface],
 ) -> ChatReadSchema:
@@ -76,9 +105,26 @@ async def get_chat(
     )
 
 
-@router.post("/{chat_id}/messages", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{chat_id}/messages",
+    status_code=status.HTTP_201_CREATED,
+    summary="Отправить сообщение в чат",
+    description=(
+        "Создаёт новое сообщение в чате. Писать можно только в существующий чат, "
+        "созданный после мэтча. В чат со статусом `BLOCKED` отправка сообщений запрещена. "
+        "Забаненный пользователь не может отправлять сообщения, но может читать чат."
+    ),
+    response_description="Идентификатор и время создания отправленного сообщения.",
+    responses={
+        201: {"description": "Сообщение успешно отправлено."},
+        401: {"description": "Пользователь не авторизован."},
+        403: {"description": "Писать в этот чат нельзя."},
+        404: {"description": "Чат не найден."},
+        422: {"description": "Некорректные входные данные."},
+    },
+)
 async def send_message(
-    chat_id: UUID,
+    chat_id: Annotated[UUID, Path(description="Идентификатор чата.")],
     body: SendChatMessageSchema,
     user_id: CurrentUserId,
     usecase: FromDishka[SendChatMessageUsecase],
@@ -96,9 +142,23 @@ async def send_message(
     )
 
 
-@router.delete("/{chat_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{chat_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Удалить чат",
+    description=(
+        "Удаляет чат. Действие доступно только участнику чата. Пользователь, ограниченный "
+        "по жалобам, не может удалять чаты. Забаненный пользователь не может удалить чат."
+    ),
+    responses={
+        204: {"description": "Чат успешно удалён."},
+        401: {"description": "Пользователь не авторизован."},
+        403: {"description": "Удаление недоступно для этого пользователя."},
+        404: {"description": "Чат не найден."},
+    },
+)
 async def delete_chat(
-    chat_id: UUID,
+    chat_id: Annotated[UUID, Path(description="Идентификатор чата.")],
     user_id: CurrentUserId,
     usecase: FromDishka[DeleteChatUsecase],
 ) -> Response:

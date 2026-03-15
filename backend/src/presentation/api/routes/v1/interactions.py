@@ -21,10 +21,27 @@ from src.presentation.api.schemas.interaction import (
     UserReportCreateSchema,
 )
 
-router = APIRouter(prefix="/interactions", tags=["Interactions"], route_class=DishkaRoute)
+router = APIRouter(prefix="/interactions", tags=["Взаимодействия"], route_class=DishkaRoute)
 
 
-@router.post("/likes", status_code=status.HTTP_200_OK)
+@router.post(
+    "/likes",
+    status_code=status.HTTP_200_OK,
+    summary="Поставить лайк пользователю",
+    description=(
+        "Фиксирует лайк текущего пользователя. Лайк можно поставить только пользователю, "
+        "который ранее был показан в ленте рекомендаций. Если лайк взаимный, метод вернёт "
+        "информацию о мэтче и созданном чате. Забаненный пользователь не может ставить лайки."
+    ),
+    response_description="Результат лайка и информация о мэтче, если он произошёл.",
+    responses={
+        200: {"description": "Лайк успешно сохранён."},
+        401: {"description": "Пользователь не авторизован."},
+        403: {"description": "Пользователь ограничен или действие недоступно."},
+        404: {"description": "Целевой пользователь не найден."},
+        422: {"description": "Некорректные входные данные."},
+    },
+)
 async def like_user(
     body: InteractionTargetSchema,
     user_id: CurrentUserId,
@@ -44,7 +61,23 @@ async def like_user(
     )
 
 
-@router.post("/dislikes", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/dislikes",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Поставить дизлайк пользователю",
+    description=(
+        "Фиксирует дизлайк текущего пользователя. Дизлайк доступен только для пользователей, "
+        "которые ранее были показаны в ленте рекомендаций. Забаненный пользователь не может "
+        "ставить дизлайки."
+    ),
+    responses={
+        204: {"description": "Дизлайк успешно сохранён."},
+        401: {"description": "Пользователь не авторизован."},
+        403: {"description": "Пользователь ограничен или действие недоступно."},
+        404: {"description": "Целевой пользователь не найден."},
+        422: {"description": "Некорректные входные данные."},
+    },
+)
 async def dislike_user(
     body: InteractionTargetSchema,
     user_id: CurrentUserId,
@@ -59,7 +92,23 @@ async def dislike_user(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/blocks", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/blocks",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Заблокировать пользователя",
+    description=(
+        "Создаёт блокировку на выбранного пользователя. Если между пользователями уже есть чат, "
+        "он переходит в статус `BLOCKED`, и отправка новых сообщений становится недоступной. "
+        "Забаненный пользователь не может блокировать других пользователей."
+    ),
+    responses={
+        204: {"description": "Пользователь успешно заблокирован."},
+        401: {"description": "Пользователь не авторизован."},
+        403: {"description": "Пользователь ограничен или действие недоступно."},
+        404: {"description": "Целевой пользователь не найден."},
+        422: {"description": "Некорректные входные данные."},
+    },
+)
 async def block_user(
     body: InteractionTargetSchema,
     user_id: CurrentUserId,
@@ -74,7 +123,23 @@ async def block_user(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/unblocks", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/unblocks",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Разблокировать пользователя",
+    description=(
+        "Удаляет ранее установленный блок. Если чат был закрыт только из-за этого блока "
+        "и встречной блокировки нет, чат снова станет доступен для переписки. "
+        "Забаненный пользователь не может разблокировать других пользователей."
+    ),
+    responses={
+        204: {"description": "Пользователь успешно разблокирован."},
+        401: {"description": "Пользователь не авторизован."},
+        403: {"description": "Пользователь ограничен или действие недоступно."},
+        404: {"description": "Целевой пользователь не найден."},
+        422: {"description": "Некорректные входные данные."},
+    },
+)
 async def unblock_user(
     body: InteractionTargetSchema,
     user_id: CurrentUserId,
@@ -89,7 +154,23 @@ async def unblock_user(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/reports", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/reports",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Пожаловаться на пользователя",
+    description=(
+        "Сохраняет жалобу на пользователя. При накоплении порога жалоб на пользователя "
+        "могут быть наложены ограничения на его дальнейшие действия. Забаненный пользователь "
+        "не может отправлять жалобы."
+    ),
+    responses={
+        204: {"description": "Жалоба успешно сохранена."},
+        401: {"description": "Пользователь не авторизован."},
+        403: {"description": "Пользователь ограничен или действие недоступно."},
+        404: {"description": "Целевой пользователь не найден."},
+        422: {"description": "Некорректные входные данные."},
+    },
+)
 async def report_user(
     body: UserReportCreateSchema,
     user_id: CurrentUserId,
@@ -106,7 +187,20 @@ async def report_user(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.get("/matches", status_code=status.HTTP_200_OK)
+@router.get(
+    "/matches",
+    status_code=status.HTTP_200_OK,
+    summary="Получить список мэтчей",
+    description=(
+        "Возвращает пользователей, с которыми произошёл взаимный лайк. "
+        "Для каждого мэтча отдаются базовые данные собеседника."
+    ),
+    response_description="Список мэтчей текущего пользователя.",
+    responses={
+        200: {"description": "Список мэтчей успешно получен."},
+        401: {"description": "Пользователь не авторизован."},
+    },
+)
 async def list_matches(
     user_id: CurrentUserId,
     query_handler: FromDishka[ListMatchesQueryHandlerInterface],

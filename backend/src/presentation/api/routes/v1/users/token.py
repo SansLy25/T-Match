@@ -7,7 +7,19 @@ from src.presentation.api.schemas.user import RefreshTokenSchema, TokenReadSchem
 
 router = APIRouter(prefix="/users/token", tags=["Пользователи"], route_class=DishkaRoute)
 
-@router.post("/refresh", status_code=status.HTTP_200_OK)
+
+@router.post(
+    "/refresh",
+    status_code=status.HTTP_200_OK,
+    summary="Обновить access токен",
+    description="Принимает refresh token и возвращает новую пару токенов авторизации.",
+    response_description="Новая пара access/refresh токенов.",
+    responses={
+        200: {"description": "Токены успешно обновлены."},
+        401: {"description": "Refresh token недействителен или истёк."},
+        422: {"description": "Некорректные входные данные."},
+    },
+)
 async def refresh_token(
     body: RefreshTokenSchema,
     usecase: FromDishka[RefreshTokenUsecase],
