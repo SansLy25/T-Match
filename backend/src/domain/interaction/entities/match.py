@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from src.domain.common.base import BaseEntity
+from src.domain.interaction.exceptions import InvalidMatchError
 
 if TYPE_CHECKING:
     from src.domain.user.value_objects.user_id import UserId
@@ -17,7 +18,7 @@ class Match(BaseEntity):
     def __post_init__(self) -> None:
         if self.first_user_id == self.second_user_id:
             msg = "Match requires two different users"
-            raise ValueError(msg)
+            raise InvalidMatchError(msg)
 
     @classmethod
     def create(cls, *, first_user_id: "UserId", second_user_id: "UserId") -> "Match":

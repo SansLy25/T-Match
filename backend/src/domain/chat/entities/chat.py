@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from src.domain.chat.enums import ChatStatus
+from src.domain.chat.exceptions import ChatAccessDeniedError, ChatClosedError
 from src.domain.common.base import BaseEntity
 
 if TYPE_CHECKING:
@@ -34,7 +35,7 @@ class Chat(BaseEntity):
         if user_id == self.second_user_id:
             return self.first_user_id
         msg = "User is not a participant of this chat"
-        raise ValueError(msg)
+        raise ChatAccessDeniedError(msg)
 
     def block(self, blocked_by_user_id: "UserId") -> None:
         self.status = ChatStatus.BLOCKED
@@ -44,4 +45,4 @@ class Chat(BaseEntity):
     def ensure_writable(self) -> None:
         if self.status != ChatStatus.OPEN:
             msg = "Messages cannot be sent to a closed chat"
-            raise ValueError(msg)
+            raise ChatClosedError(msg)

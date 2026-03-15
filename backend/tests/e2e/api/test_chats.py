@@ -34,6 +34,42 @@ def _auth_headers(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
+def _ban_user_with_reports(
+    client,
+    *,
+    target_user_id: str,
+    reporter_gender: str,
+    reporter_prefix: str,
+    suffix: str,
+) -> None:
+    for index in range(5):
+        reporter_email = f"{reporter_prefix}.{index}.{suffix}@example.com"
+        reporter = _register_user(
+            client,
+            email=reporter_email,
+            first_name=f"Reporter{index}",
+            second_name=f"Demo-{suffix}",
+            gender=reporter_gender,
+            in_bank_id=f"{reporter_prefix.upper()}-{index}-{suffix}",
+        )
+        reporter_token = _login(client, email=reporter_email)
+        recommendations = client.get("/api/v1/recommendations", headers=_auth_headers(reporter_token))
+        assert recommendations.status_code == 200
+        assert any(candidate["user_id"] == target_user_id for candidate in recommendations.json()["candidates"])
+
+        report_response = client.post(
+            "/api/v1/interactions/reports",
+            headers=_auth_headers(reporter_token),
+            json={
+                "target_user_id": target_user_id,
+                "reason": "SPAM",
+                "comment": f"report-{index}",
+            },
+        )
+        assert report_response.status_code == 204
+        _ = reporter
+
+
 def test_chat_lifecycle(client, mock_ml_service, mock_push_service) -> None:
     mock_ml_service.available = False
 
@@ -248,3 +284,119 @@ def test_cannot_send_message_to_deleted_chat(client, mock_ml_service) -> None:
         json={"text": "message-after-delete"},
     )
     assert send_response.status_code == 404
+
+
+def test_banned_user_can_only_read_chat_but_cannot_interact(client, mock_ml_service) -> None:
+    mock_ml_service.available = False
+
+    suffix = uuid4().hex[:8]
+    banned_email = f"oleg.{suffix}@example.com"
+    first_female_email = f"anna.{suffix}@example.com"
+    second_female_email = f"maria.{suffix}@example.com"
+
+    banned_user = _register_user(
+        client,
+        email=banned_email,
+        first_name="Oleg",
+        second_name=f"Demo-{suffix}",
+        gender="MALE",
+        in_bank_id=f"MALE-{suffix}",
+    )
+    first_female = _register_user(
+        client,
+        email=first_female_email,
+        first_name="Anna",
+        second_name=f"Demo-{suffix}",
+        gender="FEMALE",
+        in_bank_id=f"FEMALE-1-{suffix}",
+    )
+    second_female = _register_user(
+        client,
+        email=second_female_email,
+        first_name="Maria",
+        second_name=f"Demo-{suffix}",
+        gender="FEMALE",
+        in_bank_id=f"FEMALE-2-{suffix}",
+    )
+
+    banned_token = _login(client, email=banned_email)
+    first_female_token = _login(client, email=first_female_email)
+
+    banned_feed = client.get("/api/v1/recommendations", headers=_auth_headers(banned_token))
+    assert banned_feed.status_code == 200
+    seen_ids = {candidate["user_id"] for candidate in banned_feed.json()["candidates"]}
+    assert first_female["user"]["id"] in seen_ids
+    assert second_female["user"]["id"] in seen_ids
+
+    first_female_feed = client.get("/api/v1/recommendations", headers=_auth_headers(first_female_token))
+    assert first_female_feed.status_code == 200
+
+    first_like = client.post(
+        "/api/v1/interactions/likes",
+        headers=_auth_headers(banned_token),
+        json={"target_user_id": first_female["user"]["id"]},
+    )
+    assert first_like.status_code == 200
+
+    second_like = client.post(
+        "/api/v1/interactions/likes",
+        headers=_auth_headers(first_female_token),
+        json={"target_user_id": banned_user["user"]["id"]},
+    )
+    assert second_like.status_code == 200
+    chat_id = second_like.json()["chat_id"]
+    assert chat_id is not None
+
+    _ban_user_with_reports(
+        client,
+        target_user_id=banned_user["user"]["id"],
+        reporter_gender="FEMALE",
+        reporter_prefix="reporter",
+        suffix=suffix,
+    )
+
+    chats_response = client.get("/api/v1/chats", headers=_auth_headers(banned_token))
+    assert chats_response.status_code == 200
+    assert chats_response.json()[0]["chat_id"] == chat_id
+
+    chat_response = client.get(f"/api/v1/chats/{chat_id}", headers=_auth_headers(banned_token))
+    assert chat_response.status_code == 200
+    assert chat_response.json()["chat_id"] == chat_id
+
+    send_response = client.post(
+        f"/api/v1/chats/{chat_id}/messages",
+        headers=_auth_headers(banned_token),
+        json={"text": "blocked-message"},
+    )
+    assert send_response.status_code == 403
+
+    delete_response = client.delete(f"/api/v1/chats/{chat_id}", headers=_auth_headers(banned_token))
+    assert delete_response.status_code == 403
+
+    like_response = client.post(
+        "/api/v1/interactions/likes",
+        headers=_auth_headers(banned_token),
+        json={"target_user_id": second_female["user"]["id"]},
+    )
+    assert like_response.status_code == 403
+
+    dislike_response = client.post(
+        "/api/v1/interactions/dislikes",
+        headers=_auth_headers(banned_token),
+        json={"target_user_id": second_female["user"]["id"]},
+    )
+    assert dislike_response.status_code == 403
+
+    block_response = client.post(
+        "/api/v1/interactions/blocks",
+        headers=_auth_headers(banned_token),
+        json={"target_user_id": second_female["user"]["id"]},
+    )
+    assert block_response.status_code == 403
+
+    report_response = client.post(
+        "/api/v1/interactions/reports",
+        headers=_auth_headers(banned_token),
+        json={"target_user_id": second_female["user"]["id"], "reason": "SPAM", "comment": "blocked"},
+    )
+    assert report_response.status_code == 403

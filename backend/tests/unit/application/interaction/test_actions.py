@@ -215,3 +215,39 @@ class TestInteractionUsecases:
             await usecase.execute(
                 DislikeUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
             )
+
+    async def test_like_rejects_restricted_actor(self) -> None:
+        actor = make_user()
+        target = make_user(email="target@example.com", in_bank_id="999")
+        uow = mock_uow()
+        uow.users.get_by_id = AsyncMock(side_effect=[actor, target])
+        uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {target.in_bank_id}
+        uow.user_reports.count_distinct_reporters_for_target_since.return_value = 5
+
+        usecase = LikeUserUsecase(**self._make_kwargs(uow))
+
+        with pytest.raises(UserInteractionRestrictedError):
+            await usecase.execute(
+                LikeUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
+            )
+
+        uow.user_actions.upsert.assert_not_called()
+        uow.commit.assert_not_called()
+
+    async def test_block_rejects_restricted_actor(self) -> None:
+        actor = make_user()
+        target = make_user(email="target@example.com", in_bank_id="999")
+        uow = mock_uow()
+        uow.users.get_by_id = AsyncMock(side_effect=[actor, target])
+        uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {target.in_bank_id}
+        uow.user_reports.count_distinct_reporters_for_target_since.return_value = 5
+
+        usecase = BlockUserUsecase(**self._make_block_kwargs(uow))
+
+        with pytest.raises(UserInteractionRestrictedError):
+            await usecase.execute(
+                BlockUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
+            )
+
+        uow.user_actions.upsert.assert_not_called()
+        uow.commit.assert_not_called()

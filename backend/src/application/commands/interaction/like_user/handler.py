@@ -21,16 +21,12 @@ class LikeUserUsecase(BaseActionUseCase):
     async def execute(self, dto: LikeUserInput) -> LikeUserOutput:
         actor_user_id = UserId(dto.actor_user_id)
         target_user_id = UserId(dto.target_user_id)
-        actor: User | None = None
-        target: User | None = None
 
         async with self._uow:
             context = await self._prepare_action_context(
                 actor_user_id=actor_user_id,
                 target_user_id=target_user_id,
             )
-            actor = context.actor
-            target = context.target
             result = await self._like_action_service.execute(
                 user_actions=self._uow.user_actions,
                 matches=self._uow.matches,
@@ -40,10 +36,14 @@ class LikeUserUsecase(BaseActionUseCase):
             )
             if result.action_changed:
                 await self._uow.commit()
-        if actor is None or target is None:
-            raise RuntimeError("Action context was not prepared")
+
+        actor: User = context.actor
+        target: User = context.target
 
         if result.created_match is not None and result.chat is not None:
+            if result.chat.id is None:
+                raise RuntimeError("Chat id was not assigned")
+
             await self._push_notification_service.send_match_notification(
                 recipient=actor,
                 matched_user=target,

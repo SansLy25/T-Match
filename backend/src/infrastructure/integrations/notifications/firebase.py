@@ -1,6 +1,9 @@
+# pyright: reportMissingTypeStubs=false
+
 import logging
 from pathlib import Path
 from uuid import UUID
+from typing import override
 
 import firebase_admin
 from firebase_admin import credentials, messaging
@@ -21,6 +24,7 @@ class FirebasePushNotificationService(PushNotificationService):
         self._app = self._get_or_create_app(credentials_path)
         self._android_channel_id = android_channel_id
 
+    @override
     async def send_match_notification(
         self,
         *,
@@ -34,7 +38,7 @@ class FirebasePushNotificationService(PushNotificationService):
         message = messaging.Message(
             token=recipient.android_push_token,
             notification=messaging.Notification(
-                title="У вас новый мэтч",
+                title="У вас новое совпадение!",
                 body=f"Вы понравились друг другу с {matched_user.first_name}",
             ),
             data={
@@ -55,6 +59,7 @@ class FirebasePushNotificationService(PushNotificationService):
         except Exception:
             logger.exception("Failed to send Firebase match notification to user_id=%s", recipient.id.value)
 
+    @override
     async def send_message_received_notification(
         self,
         *,
@@ -101,6 +106,7 @@ class FirebasePushNotificationService(PushNotificationService):
 
 
 class NoOpPushNotificationService(PushNotificationService):
+    @override
     async def send_match_notification(
         self,
         *,
@@ -110,6 +116,7 @@ class NoOpPushNotificationService(PushNotificationService):
     ) -> None:
         _ = (recipient, matched_user, chat_id)
 
+    @override
     async def send_message_received_notification(
         self,
         *,

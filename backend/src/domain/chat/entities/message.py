@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from src.domain.chat.exceptions import ChatMessageValidationError
 from src.domain.common.base import BaseEntity
 
 if TYPE_CHECKING:
@@ -18,4 +19,4 @@ class ChatMessage(BaseEntity):
     def __post_init__(self) -> None:
         if not self.text.strip():
             msg = "Message text cannot be empty"
-            raise ValueError(msg)
+            raise ChatMessageValidationError(msg)

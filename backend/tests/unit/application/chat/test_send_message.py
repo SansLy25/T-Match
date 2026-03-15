@@ -3,12 +3,15 @@ from uuid import uuid4
 
 import pytest
 
+from src.application.commands.chat.common import BaseChatActionUsecase
 from src.application.commands.chat.send_message.dto import SendChatMessageInput
 from src.application.commands.chat.send_message.handler import SendChatMessageUsecase
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.domain.chat.entities.chat import Chat
 from src.domain.chat.enums import ChatStatus
 from src.domain.chat.exceptions import ChatAccessDeniedError, ChatClosedError, ChatNotFoundError
+from src.domain.interaction.exceptions import UserInteractionRestrictedError
+from src.domain.interaction.services import ReportSafetyService
 from tests.unit.application.fixtures import make_user, mock_uow
 
 pytestmark = pytest.mark.asyncio
@@ -26,7 +29,13 @@ class TestSendChatMessageUsecase:
         push_service.send_match_notification = AsyncMock()
         push_service.send_message_received_notification = AsyncMock()
 
-        usecase = SendChatMessageUsecase(uow=uow, push_notification_service=push_service)
+        usecase = SendChatMessageUsecase(
+            uow=uow,
+            report_safety=ReportSafetyService(),
+            push_notification_service=push_service,
+            restriction_threshold=5,
+            restriction_window_minutes=10,
+        )
         result = await usecase.execute(
             SendChatMessageInput(
                 chat_id=uuid4() if chat.id is None else chat.id,
@@ -48,7 +57,13 @@ class TestSendChatMessageUsecase:
         push_service.send_match_notification = AsyncMock()
         push_service.send_message_received_notification = AsyncMock()
 
-        usecase = SendChatMessageUsecase(uow=uow, push_notification_service=push_service)
+        usecase = SendChatMessageUsecase(
+            uow=uow,
+            report_safety=ReportSafetyService(),
+            push_notification_service=push_service,
+            restriction_threshold=5,
+            restriction_window_minutes=10,
+        )
         with pytest.raises(ChatNotFoundError):
             await usecase.execute(
                 SendChatMessageInput(
@@ -71,7 +86,13 @@ class TestSendChatMessageUsecase:
         push_service.send_match_notification = AsyncMock()
         push_service.send_message_received_notification = AsyncMock()
 
-        usecase = SendChatMessageUsecase(uow=uow, push_notification_service=push_service)
+        usecase = SendChatMessageUsecase(
+            uow=uow,
+            report_safety=ReportSafetyService(),
+            push_notification_service=push_service,
+            restriction_threshold=5,
+            restriction_window_minutes=10,
+        )
         with pytest.raises(ChatAccessDeniedError):
             await usecase.execute(
                 SendChatMessageInput(
@@ -93,7 +114,13 @@ class TestSendChatMessageUsecase:
         push_service.send_match_notification = AsyncMock()
         push_service.send_message_received_notification = AsyncMock()
 
-        usecase = SendChatMessageUsecase(uow=uow, push_notification_service=push_service)
+        usecase = SendChatMessageUsecase(
+            uow=uow,
+            report_safety=ReportSafetyService(),
+            push_notification_service=push_service,
+            restriction_threshold=5,
+            restriction_window_minutes=10,
+        )
         with pytest.raises(ChatClosedError):
             await usecase.execute(
                 SendChatMessageInput(
@@ -102,6 +129,39 @@ class TestSendChatMessageUsecase:
                     text="message-text",
                 )
             )
+        uow.chat_messages.add.assert_not_called()
+        uow.commit.assert_not_called()
+        push_service.send_message_received_notification.assert_not_called()
+
+    async def test_rejects_banned_sender(self) -> None:
+        sender = make_user()
+        counterpart = make_user(email="target@example.com")
+        chat = Chat.create(first_user_id=sender.id, second_user_id=counterpart.id)
+        uow = mock_uow()
+        uow.chats.get_by_id.return_value = chat
+        uow.user_reports.count_distinct_reporters_for_target_since.return_value = 5
+        push_service = AsyncMock(spec=PushNotificationService)
+        push_service.send_match_notification = AsyncMock()
+        push_service.send_message_received_notification = AsyncMock()
+
+        usecase = SendChatMessageUsecase(
+            uow=uow,
+            report_safety=ReportSafetyService(),
+            push_notification_service=push_service,
+            restriction_threshold=5,
+            restriction_window_minutes=10,
+        )
+
+        with pytest.raises(UserInteractionRestrictedError):
+            await usecase.execute(
+                SendChatMessageInput(
+                    chat_id=uuid4() if chat.id is None else chat.id,
+                    sender_user_id=sender.id.value,
+                    text="message-text",
+                )
+            )
+
+        uow.chats.get_by_id.assert_not_called()
         uow.chat_messages.add.assert_not_called()
         uow.commit.assert_not_called()
         push_service.send_message_received_notification.assert_not_called()

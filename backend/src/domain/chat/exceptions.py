@@ -11,3 +11,7 @@ class ChatAccessDeniedError(BaseDomainError):
 
 class ChatClosedError(BaseDomainError):
     pass
+
+
+class ChatMessageValidationError(BaseDomainError):
+    pass

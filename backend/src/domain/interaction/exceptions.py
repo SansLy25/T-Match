@@ -7,3 +7,7 @@ class InvalidInteractionError(BaseDomainError):
 
 class UserInteractionRestrictedError(BaseDomainError):
     pass
+
+
+class InvalidMatchError(BaseDomainError):
+    pass

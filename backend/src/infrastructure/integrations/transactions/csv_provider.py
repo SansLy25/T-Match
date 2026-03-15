@@ -3,6 +3,7 @@ import csv
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+from typing import override
 
 from src.application.interfaces.transaction_provider import TransactionProvider
 from src.domain.user.entities.transaction import Transaction
@@ -13,6 +14,7 @@ class CsvTransactionProvider(TransactionProvider):
     csv_path: Path
     _cache: dict[str, list[Transaction]] = field(default_factory=dict)
 
+    @override
     async def get_transactions_for_bank_id(self, in_bank_id: str) -> list[Transaction]:
         if in_bank_id in self._cache:
             return self._cache[in_bank_id]
