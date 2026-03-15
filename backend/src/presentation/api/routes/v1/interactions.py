@@ -11,10 +11,15 @@ from src.application.commands.interaction.report_user.dto import ReportUserInput
 from src.application.commands.interaction.report_user.handler import ReportUserUsecase
 from src.application.commands.interaction.unblock_user.dto import UnblockUserInput
 from src.application.commands.interaction.unblock_user.handler import UnblockUserUsecase
+from src.application.queries.interaction.list_incoming_likes.dto import ListIncomingLikesInput
+from src.application.queries.interaction.list_incoming_likes.handler import (
+    ListIncomingLikesUsecase,
+)
 from src.application.queries.interaction.list_matches.dto import ListMatchesInput
 from src.application.queries.interaction.list_matches.interface import ListMatchesQueryHandlerInterface
 from src.presentation.api.dependencies.security import CurrentUserId
 from src.presentation.api.schemas.interaction import (
+    IncomingLikeReadSchema,
     InteractionTargetSchema,
     LikeUserResultSchema,
     MatchReadSchema,
@@ -59,6 +64,42 @@ async def like_user(
         matched_user_id=result.matched_user_id,
         chat_id=result.chat_id,
     )
+
+
+@router.get(
+    "/incoming_likes",
+    status_code=status.HTTP_200_OK,
+    summary="Получить пользователей, которые лайкнули меня",
+    description=(
+        "Возвращает пользователей, которые поставили лайк текущему пользователю и ещё не получили "
+        "от него ответного действия. Если текущий пользователь уже лайкнул, дизлайкнул или "
+        "заблокировал этого человека, в список он не попадёт. При получении списка такие профили "
+        "помечаются как просмотренные, поэтому на них можно сразу ответить действием."
+    ),
+    response_description="Список входящих лайков, ожидающих ответа.",
+    responses={
+        200: {"description": "Список входящих лайков успешно получен."},
+        401: {"description": "Пользователь не авторизован."},
+    },
+)
+async def list_incoming_likes(
+    user_id: CurrentUserId,
+    usecase: FromDishka[ListIncomingLikesUsecase],
+) -> list[IncomingLikeReadSchema]:
+    result = await usecase.execute(ListIncomingLikesInput(user_id=user_id.value))
+    return [
+        IncomingLikeReadSchema(
+            liked_by_user_id=like.liked_by_user_id,
+            first_name=like.first_name,
+            second_name=like.second_name,
+            age=like.age,
+            city=like.city,
+            description=like.description,
+            photo_file_keys=like.photo_file_keys,
+            created_at=like.created_at,
+        )
+        for like in result
+    ]
 
 
 @router.post(

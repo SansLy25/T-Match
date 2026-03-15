@@ -5,6 +5,12 @@ from src.application.commands.interaction.dislike_user.handler import DislikeUse
 from src.application.commands.interaction.like_user.handler import LikeUserUsecase
 from src.application.commands.interaction.report_user.handler import ReportUserUsecase
 from src.application.commands.interaction.unblock_user.handler import UnblockUserUsecase
+from src.application.queries.interaction.list_incoming_likes.handler import (
+    ListIncomingLikesUsecase,
+)
+from src.application.queries.interaction.list_incoming_likes.interface import (
+    ListIncomingLikesQueryHandlerInterface,
+)
 from src.application.interfaces.ml_service import MLService
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.domain.interaction.services import (
@@ -144,4 +150,15 @@ class InteractionUseCaseProvider(Provider):
             unblock_action_service=unblock_action_service,
             restriction_threshold=settings.REPORT_RESTRICTION_THRESHOLD,
             restriction_window_minutes=settings.REPORT_RESTRICTION_WINDOW_MINUTES,
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def provide_list_incoming_likes_usecase(
+        self,
+        uow: SqlAlchemyUnitOfWork,
+        query_handler: ListIncomingLikesQueryHandlerInterface,
+    ) -> ListIncomingLikesUsecase:
+        return ListIncomingLikesUsecase(
+            uow=uow,
+            query_handler=query_handler,
         )

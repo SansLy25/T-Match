@@ -96,6 +96,12 @@ class MatchPushCall:
 
 
 @dataclass
+class LikePushCall:
+    recipient_user_id: str
+    liked_by_user_id: str
+
+
+@dataclass
 class MessageReceivedPushCall:
     recipient_user_id: str
     sender_user_id: str
@@ -105,8 +111,22 @@ class MessageReceivedPushCall:
 
 class MockPushNotificationService(PushNotificationService):
     def __init__(self) -> None:
+        self.like_calls: list[LikePushCall] = []
         self.match_calls: list[MatchPushCall] = []
         self.message_received_calls: list[MessageReceivedPushCall] = []
+
+    async def send_like_notification(
+        self,
+        *,
+        recipient: User,
+        liked_by_user: User,
+    ) -> None:
+        self.like_calls.append(
+            LikePushCall(
+                recipient_user_id=str(recipient.id.value),
+                liked_by_user_id=str(liked_by_user.id.value),
+            )
+        )
 
     async def send_match_notification(
         self,

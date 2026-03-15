@@ -3,10 +3,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.queries.chat.get_chat.interface import GetChatQueryHandlerInterface
 from src.application.queries.chat.list_chats.interface import ListChatsQueryHandlerInterface
+from src.application.queries.interaction.list_incoming_likes.interface import (
+    ListIncomingLikesQueryHandlerInterface,
+)
 from src.application.queries.interaction.list_matches.interface import ListMatchesQueryHandlerInterface
 from src.application.queries.user.get_profile.interface import GetProfileQueryHandlerInterface
 from src.infrastructure.queries.chat.get_chat import SqlAlchemyGetChatQueryHandler
 from src.infrastructure.queries.chat.list_chats import SqlAlchemyListChatsQueryHandler
+from src.infrastructure.queries.interaction.list_incoming_likes import (
+    SqlAlchemyListIncomingLikesQueryHandler,
+)
 from src.infrastructure.queries.interaction.list_matches import SqlAlchemyListMatchesQueryHandler
 from src.infrastructure.queries.user.get_profile import SqlAlchemyGetProfileQueryHandler
 
@@ -27,6 +33,13 @@ class QueryProvider(Provider):
         session: AsyncSession,
     ) -> ListMatchesQueryHandlerInterface:
         return SqlAlchemyListMatchesQueryHandler(session=session)
+
+    @provide
+    def get_list_incoming_likes_query_handler(
+        self,
+        session: AsyncSession,
+    ) -> ListIncomingLikesQueryHandlerInterface:
+        return SqlAlchemyListIncomingLikesQueryHandler(session=session)
 
     @provide
     def get_list_chats_query_handler(

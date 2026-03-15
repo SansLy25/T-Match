@@ -6,6 +6,13 @@ from src.domain.user.entities.user import User
 
 
 class PushNotificationService(Protocol):
+    async def send_like_notification(
+        self,
+        *,
+        recipient: User,
+        liked_by_user: User,
+    ) -> None: ...
+
     async def send_match_notification(
         self,
         *,

@@ -49,3 +49,17 @@ class MatchReadSchema(BaseModel):
         description="Ключи фотографий пользователя в файловом хранилище.",
     )
     created_at: datetime = Field(description="Дата и время создания мэтча.")
+
+
+class IncomingLikeReadSchema(BaseModel):
+    liked_by_user_id: UUID = Field(description="Идентификатор пользователя, который поставил лайк.")
+    first_name: str = Field(description="Имя пользователя, который поставил лайк.")
+    second_name: str = Field(description="Фамилия пользователя, который поставил лайк.")
+    age: int = Field(description="Возраст пользователя, который поставил лайк.")
+    city: str = Field(description="Город пользователя, который поставил лайк.")
+    description: str | None = Field(default=None, description="Описание профиля пользователя.")
+    photo_file_keys: list[str] | None = Field(
+        default=None,
+        description="Ключи фотографий пользователя в файловом хранилище.",
+    )
+    created_at: datetime = Field(description="Дата и время, когда пользователь поставил лайк.")

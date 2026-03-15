@@ -54,14 +54,14 @@ class LikeUserUsecase(BaseActionUseCase):
                 raise RuntimeError("Chat id was not assigned")
 
             await self._push_notification_service.send_match_notification(
-                recipient=actor,
-                matched_user=target,
-                chat_id=result.chat.id,
-            )
-            await self._push_notification_service.send_match_notification(
                 recipient=target,
                 matched_user=actor,
                 chat_id=result.chat.id,
+            )
+        elif result.action_changed:
+            await self._push_notification_service.send_like_notification(
+                recipient=target,
+                liked_by_user=actor,
             )
 
         return LikeUserOutput(

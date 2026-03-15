@@ -35,6 +35,7 @@ pytestmark = pytest.mark.asyncio
 class TestInteractionUsecases:
     def _make_kwargs(self, uow) -> dict:
         push_service = AsyncMock(spec=PushNotificationService)
+        push_service.send_like_notification = AsyncMock()
         push_service.send_match_notification = AsyncMock()
         push_service.send_message_received_notification = AsyncMock()
         ml_service = AsyncMock(spec=MLService)
@@ -112,12 +113,38 @@ class TestInteractionUsecases:
         uow.chats.add.assert_called_once()
         assert isinstance(uow.matches.add.call_args[0][0], Match)
         assert isinstance(uow.chats.add.call_args[0][0], Chat)
-        usecase._push_notification_service.send_match_notification.assert_awaited()
+        created_chat = uow.chats.add.call_args[0][0]
+        usecase._push_notification_service.send_match_notification.assert_awaited_once_with(
+            recipient=target,
+            matched_user=actor,
+            chat_id=created_chat.id,
+        )
+        usecase._push_notification_service.send_like_notification.assert_not_awaited()
         usecase._ml_service.send_event.assert_awaited_once_with(
             EventType.LIKE,
             actor.in_bank_id,
             target.in_bank_id,
         )
+
+    async def test_like_sends_like_notification_when_match_not_created(self) -> None:
+        actor = make_user(first_name="Anna")
+        target = make_user(first_name="Oleg", email="target@example.com", in_bank_id="999")
+        uow = mock_uow()
+        uow.users.get_by_id = AsyncMock(side_effect=[actor, target])
+        uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {target.in_bank_id}
+        uow.user_actions.get_by_users = AsyncMock(side_effect=[None, None])
+
+        usecase = LikeUserUsecase(**self._make_kwargs(uow))
+        result = await usecase.execute(
+            LikeUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
+        )
+
+        assert result.is_match is False
+        usecase._push_notification_service.send_like_notification.assert_awaited_once_with(
+            recipient=target,
+            liked_by_user=actor,
+        )
+        usecase._push_notification_service.send_match_notification.assert_not_awaited()
 
     async def test_like_is_idempotent_for_same_action(self) -> None:
         actor = make_user()
@@ -136,6 +163,7 @@ class TestInteractionUsecases:
         assert result.is_match is False
         uow.user_actions.upsert.assert_not_called()
         uow.commit.assert_not_called()
+        usecase._push_notification_service.send_like_notification.assert_not_called()
         usecase._push_notification_service.send_match_notification.assert_not_called()
         usecase._ml_service.send_event.assert_not_called()
 

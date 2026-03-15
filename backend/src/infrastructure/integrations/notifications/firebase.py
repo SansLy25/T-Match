@@ -25,6 +25,39 @@ class FirebasePushNotificationService(PushNotificationService):
         self._android_channel_id = android_channel_id
 
     @override
+    async def send_like_notification(
+        self,
+        *,
+        recipient: User,
+        liked_by_user: User,
+    ) -> None:
+        if not recipient.android_push_token:
+            return
+
+        message = messaging.Message(
+            token=recipient.android_push_token,
+            notification=messaging.Notification(
+                title="Новый лайк",
+                body=f"Вы понравились {liked_by_user.first_name}",
+            ),
+            data={
+                "type": "like_received",
+                "liked_by_user_id": str(liked_by_user.id.value),
+                "liked_by_user_first_name": liked_by_user.first_name,
+            },
+            android=messaging.AndroidConfig(
+                priority="high",
+                notification=messaging.AndroidNotification(
+                    channel_id=self._android_channel_id,
+                ),
+            ),
+        )
+        try:
+            messaging.send(message, app=self._app)
+        except Exception:
+            logger.exception("Failed to send Firebase like notification to user_id=%s", recipient.id.value)
+
+    @override
     async def send_match_notification(
         self,
         *,
@@ -39,7 +72,7 @@ class FirebasePushNotificationService(PushNotificationService):
             token=recipient.android_push_token,
             notification=messaging.Notification(
                 title="У вас новое совпадение!",
-                body=f"Вы понравились друг другу с {matched_user.first_name}",
+                body=f"У вас мэтч с {matched_user.first_name}. Чат открыт.",
             ),
             data={
                 "type": "match",
@@ -106,6 +139,15 @@ class FirebasePushNotificationService(PushNotificationService):
 
 
 class NoOpPushNotificationService(PushNotificationService):
+    @override
+    async def send_like_notification(
+        self,
+        *,
+        recipient: User,
+        liked_by_user: User,
+    ) -> None:
+        _ = (recipient, liked_by_user)
+
     @override
     async def send_match_notification(
         self,
