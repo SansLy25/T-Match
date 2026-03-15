@@ -18,6 +18,8 @@ class UpdateProfileUsecase:
                 description=dto.description,
                 photo_file_keys=dto.photo_file_keys,
             )
+            if dto.update_android_push_token:
+                user.update_android_push_token(dto.android_push_token)
 
             await uow.users.update(user)
             await uow.commit()

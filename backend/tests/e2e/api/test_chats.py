@@ -12,7 +12,6 @@ def _register_user(client, *, email: str, first_name: str, second_name: str, gen
             "city": "Moscow",
             "email": email,
             "in_bank_id": in_bank_id,
-            "public_key": f"pk-{first_name.lower()}",
             "description": f"{first_name} bio",
             "photo_file_keys": [f"{first_name.lower()}-photo"],
             "password": "Password123!",
@@ -66,14 +65,14 @@ def test_chat_lifecycle(client, mock_ml_service) -> None:
     client.get("/api/v1/recommendations", headers=_auth_headers(second_token))
 
     client.post(
-        "/api/v1/interactions/actions",
+        "/api/v1/interactions/likes",
         headers=_auth_headers(first_token),
-        json={"target_user_id": second_user["user"]["id"], "action": "LIKE"},
+        json={"target_user_id": second_user["user"]["id"]},
     )
     second_like = client.post(
-        "/api/v1/interactions/actions",
+        "/api/v1/interactions/likes",
         headers=_auth_headers(second_token),
-        json={"target_user_id": first_user["user"]["id"], "action": "LIKE"},
+        json={"target_user_id": first_user["user"]["id"]},
     )
     assert second_like.status_code == 200
     chat_id = second_like.json()["chat_id"]
@@ -82,35 +81,32 @@ def test_chat_lifecycle(client, mock_ml_service) -> None:
     list_response = client.get("/api/v1/chats", headers=_auth_headers(first_token))
     assert list_response.status_code == 200
     assert list_response.json()[0]["counterpart"]["user_id"] == second_user["user"]["id"]
-    assert list_response.json()[0]["counterpart"]["public_key"] == "pk-oleg"
 
     send_response = client.post(
         f"/api/v1/chats/{chat_id}/messages",
         headers=_auth_headers(first_token),
-        json={"cipher_text": "encrypted-message-1"},
+        json={"text": "message-1"},
     )
     assert send_response.status_code == 201
 
     chat_response = client.get(f"/api/v1/chats/{chat_id}", headers=_auth_headers(second_token))
     assert chat_response.status_code == 200
     assert chat_response.json()["status"] == "OPEN"
-    assert chat_response.json()["counterpart"]["public_key"] == "pk-anna"
     assert chat_response.json()["messages"] == [
         {
             "message_id": chat_response.json()["messages"][0]["message_id"],
             "sender_user_id": first_user["user"]["id"],
             "created_at": chat_response.json()["messages"][0]["created_at"],
-            "cipher_text": "encrypted-message-1",
+            "text": "message-1",
         }
     ]
 
     block_response = client.post(
-        "/api/v1/interactions/actions",
+        "/api/v1/interactions/blocks",
         headers=_auth_headers(second_token),
-        json={"target_user_id": first_user["user"]["id"], "action": "BLOCK"},
+        json={"target_user_id": first_user["user"]["id"]},
     )
-    assert block_response.status_code == 200
-    assert block_response.json()["is_match"] is False
+    assert block_response.status_code == 204
 
     blocked_chat = client.get(f"/api/v1/chats/{chat_id}", headers=_auth_headers(first_token))
     assert blocked_chat.status_code == 200
@@ -119,7 +115,7 @@ def test_chat_lifecycle(client, mock_ml_service) -> None:
     blocked_send = client.post(
         f"/api/v1/chats/{chat_id}/messages",
         headers=_auth_headers(first_token),
-        json={"cipher_text": "encrypted-message-2"},
+        json={"text": "message-2"},
     )
     assert blocked_send.status_code == 400
 

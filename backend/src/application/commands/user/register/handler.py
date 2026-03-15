@@ -43,10 +43,9 @@ class RegisterUserUsecase:
             gender=dto.gender,
             in_bank_id=dto.in_bank_id,
             email=dto.email,
-            public_key=dto.public_key,
             description=dto.description,
             photo_file_keys=dto.photo_file_keys,
-            android_push_token=None,
+            android_push_token=dto.android_push_token,
             hashed_password=hashed_password,
         )
 
@@ -84,7 +83,6 @@ class RegisterUserUsecase:
             first_name=user.first_name,
             second_name=user.second_name,
             email=user.email,
-            public_key=user.public_key,
             description=user.description,
             photo_file_keys=user.photo_file_keys,
         )

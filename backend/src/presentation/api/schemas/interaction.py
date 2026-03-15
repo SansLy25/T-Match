@@ -3,15 +3,14 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from src.domain.interaction.enums import ReportReason, UserActionType
+from src.domain.interaction.enums import ReportReason
 
 
-class UserActionCreateSchema(BaseModel):
+class InteractionTargetSchema(BaseModel):
     target_user_id: UUID
-    action: UserActionType
 
 
-class UserActionResultSchema(BaseModel):
+class LikeUserResultSchema(BaseModel):
     is_match: bool
     match_id: UUID | None
     matched_user_id: UUID | None

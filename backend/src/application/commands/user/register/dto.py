@@ -13,10 +13,10 @@ class RegisterUserInput:
     city: str
     age: int
     email: str
-    public_key: str
     password: str
     description: str | None = None
     photo_file_keys: list[str] | None = None
+    android_push_token: str | None = None
 
 
 @dataclass(frozen=True)
@@ -27,6 +27,5 @@ class RegisterUserOutput:
     first_name: str
     second_name: str
     email: str
-    public_key: str
     description: str | None
     photo_file_keys: list[str] | None

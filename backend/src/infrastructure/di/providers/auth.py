@@ -3,7 +3,6 @@ from dishka import Provider, Scope, provide
 from src.application.commands.user.authenticate.handler import AuthenticateUsecase
 from src.application.commands.user.refresh_token.handler import RefreshTokenUsecase
 from src.application.commands.user.register.handler import RegisterUserUsecase
-from src.application.commands.user.update_android_push_token.handler import UpdateAndroidPushTokenUsecase
 from src.application.commands.user.update_profile.handler import UpdateProfileUsecase
 from src.application.interfaces.password_hasher import PasswordHasher
 from src.application.interfaces.token_service import TokenService
@@ -93,10 +92,3 @@ class AuthUseCaseProvider(Provider):
         uow: SqlAlchemyUnitOfWork,
     ) -> UpdateProfileUsecase:
         return UpdateProfileUsecase(uow=uow)
-
-    @provide
-    def get_update_android_push_token_usecase(
-        self,
-        uow: SqlAlchemyUnitOfWork,
-    ) -> UpdateAndroidPushTokenUsecase:
-        return UpdateAndroidPushTokenUsecase(uow=uow)

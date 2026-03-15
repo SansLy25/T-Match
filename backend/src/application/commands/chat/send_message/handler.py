@@ -25,7 +25,7 @@ class SendChatMessageUsecase:
             message = ChatMessage(
                 chat_id=dto.chat_id,
                 sender_user_id=sender_user_id,
-                cipher_text=dto.cipher_text,
+                text=dto.text,
             )
             await uow.chat_messages.add(message)
             await uow.commit()

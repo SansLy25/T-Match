@@ -12,7 +12,6 @@ def _register_user(client, *, email: str, first_name: str, second_name: str, gen
             "city": "Moscow",
             "email": email,
             "in_bank_id": in_bank_id,
-            "public_key": f"pk-{first_name.lower()}",
             "description": f"{first_name} bio",
             "photo_file_keys": [f"{first_name.lower()}-photo"],
             "password": "Password123!",
@@ -101,12 +100,9 @@ def test_banned_user_cannot_record_actions(client, mock_ml_service) -> None:
     )
 
     action_response = client.post(
-        "/api/v1/interactions/actions",
+        "/api/v1/interactions/likes",
         headers=_auth_headers(banned_token),
-        json={
-            "target_user_id": target_user["user"]["id"],
-            "action": "LIKE",
-        },
+        json={"target_user_id": target_user["user"]["id"]},
     )
 
     assert action_response.status_code == 403

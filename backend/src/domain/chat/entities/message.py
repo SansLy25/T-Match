@@ -13,9 +13,9 @@ class ChatMessage(BaseEntity):
     id: UUID | None = field(default=None)
     chat_id: UUID
     sender_user_id: "UserId"
-    cipher_text: str
+    text: str
 
     def __post_init__(self) -> None:
-        if not self.cipher_text.strip():
-            msg = "Message cipher text cannot be empty"
+        if not self.text.strip():
+            msg = "Message text cannot be empty"
             raise ValueError(msg)

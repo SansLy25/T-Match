@@ -7,7 +7,7 @@ from uuid import UUID
 class SendChatMessageInput:
     chat_id: UUID
     sender_user_id: UUID
-    cipher_text: str
+    text: str
 
 
 @dataclass(frozen=True)

@@ -10,7 +10,7 @@ def chat_message_model_to_entity(model: ChatMessageModel) -> ChatMessage:
         id=model.id,
         chat_id=model.chat_id,
         sender_user_id=UserId(model.sender_user_id),
-        cipher_text=model.cipher_text,
+        text=model.cipher_text,
         created_at=model.created_at,
         updated_at=model.updated_at,
     )
@@ -21,7 +21,7 @@ def chat_message_entity_to_model(entity: ChatMessage) -> ChatMessageModel:
         id=entity.id or uuid7(),
         chat_id=entity.chat_id,
         sender_user_id=entity.sender_user_id.value,
-        cipher_text=entity.cipher_text,
+        cipher_text=entity.text,
         created_at=entity.created_at,
         updated_at=entity.updated_at,
     )

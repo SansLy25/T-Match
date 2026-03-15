@@ -16,7 +16,7 @@ class ChatMessageOutput:
     message_id: UUID
     sender_user_id: UUID
     created_at: datetime
-    cipher_text: str
+    text: str
 
 
 @dataclass(frozen=True)
@@ -27,7 +27,6 @@ class GetChatOutput:
     counterpart_first_name: str
     counterpart_second_name: str
     counterpart_photo_file_keys: list[str] | None
-    counterpart_public_key: str
     messages: list[ChatMessageOutput]
     created_at: datetime
     updated_at: datetime

@@ -11,14 +11,13 @@ class ChatCounterpartSchema(BaseModel):
     first_name: str
     second_name: str
     photo_file_keys: list[str] | None = None
-    public_key: str
 
 
 class ChatMessageReadSchema(BaseModel):
     message_id: UUID
     sender_user_id: UUID
     created_at: datetime
-    cipher_text: str
+    text: str
 
 
 class ChatReadSchema(BaseModel):
@@ -39,7 +38,7 @@ class ChatSummaryReadSchema(BaseModel):
 
 
 class SendChatMessageSchema(BaseModel):
-    cipher_text: str = Field(..., min_length=1)
+    text: str = Field(..., min_length=1)
 
 
 class SentChatMessageSchema(BaseModel):

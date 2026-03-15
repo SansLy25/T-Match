@@ -28,9 +28,9 @@ async def register(
             gender=body.gender,
             in_bank_id=body.in_bank_id,
             email=body.email,
-            public_key=body.public_key,
             description=body.description,
             photo_file_keys=body.photo_file_keys,
+            android_push_token=body.android_push_token,
             password=body.password,
             age=body.age,
             city=body.city
@@ -42,7 +42,6 @@ async def register(
         first_name=result.first_name,
         second_name=result.second_name,
         email=result.email,
-        public_key=result.public_key,
         description=result.description,
         photo_file_keys=result.photo_file_keys,
         ready_to_give=bool(result.description and result.photo_file_keys),

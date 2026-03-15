@@ -17,7 +17,6 @@ class GetProfileOutput:
     first_name: str
     second_name: str
     email: str
-    public_key: str
     description: str | None
     photo_file_keys: list[str] | None
     ready_to_give: bool

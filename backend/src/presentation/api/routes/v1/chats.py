@@ -38,7 +38,6 @@ async def list_chats(
                 first_name=chat.counterpart_first_name,
                 second_name=chat.counterpart_second_name,
                 photo_file_keys=chat.counterpart_photo_file_keys,
-                public_key=chat.counterpart_public_key,
             ),
             created_at=chat.created_at,
             updated_at=chat.updated_at,
@@ -62,14 +61,13 @@ async def get_chat(
             first_name=result.counterpart_first_name,
             second_name=result.counterpart_second_name,
             photo_file_keys=result.counterpart_photo_file_keys,
-            public_key=result.counterpart_public_key,
         ),
         messages=[
             ChatMessageReadSchema(
                 message_id=message.message_id,
                 sender_user_id=message.sender_user_id,
                 created_at=message.created_at,
-                cipher_text=message.cipher_text,
+                text=message.text,
             )
             for message in result.messages
         ],
@@ -89,7 +87,7 @@ async def send_message(
         SendChatMessageInput(
             chat_id=chat_id,
             sender_user_id=user_id.value,
-            cipher_text=body.cipher_text,
+            text=body.text,
         )
     )
     return SentChatMessageSchema(

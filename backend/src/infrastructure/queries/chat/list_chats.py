@@ -39,7 +39,6 @@ class SqlAlchemyListChatsQueryHandler(ListChatsQueryHandlerInterface):
                 counterpart_first_name=counterpart_user.first_name,
                 counterpart_second_name=counterpart_user.second_name,
                 counterpart_photo_file_keys=counterpart_user.photo_file_keys,
-                counterpart_public_key=counterpart_user.public_key,
                 created_at=chat_model.created_at,
                 updated_at=chat_model.updated_at,
             )

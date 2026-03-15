@@ -25,7 +25,7 @@ class TestSendChatMessageUsecase:
             SendChatMessageInput(
                 chat_id=uuid4() if chat.id is None else chat.id,
                 sender_user_id=sender.id.value,
-                cipher_text="cipher-text",
+                text="message-text",
             )
         )
 
@@ -44,7 +44,7 @@ class TestSendChatMessageUsecase:
                 SendChatMessageInput(
                     chat_id=uuid4(),
                     sender_user_id=sender.id.value,
-                    cipher_text="cipher-text",
+                    text="message-text",
                 )
             )
 
@@ -63,7 +63,7 @@ class TestSendChatMessageUsecase:
                 SendChatMessageInput(
                     chat_id=uuid4() if chat.id is None else chat.id,
                     sender_user_id=sender.id.value,
-                    cipher_text="cipher-text",
+                    text="message-text",
                 )
             )
 
@@ -81,6 +81,6 @@ class TestSendChatMessageUsecase:
                 SendChatMessageInput(
                     chat_id=uuid4() if chat.id is None else chat.id,
                     sender_user_id=sender.id.value,
-                    cipher_text="cipher-text",
+                    text="message-text",
                 )
             )

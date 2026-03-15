@@ -57,7 +57,6 @@ class TestRegisterUserUsecase:
             gender=Gender.MALE,
             in_bank_id="123456",
             email="test@example.com",
-            public_key="public-key",
             password="Password123!",
             description=None,
             photo_file_keys=None,
@@ -70,14 +69,12 @@ class TestRegisterUserUsecase:
         assert saved_user.gender == Gender.MALE
         assert saved_user.in_bank_id == "123456"
         assert saved_user.email == "test@example.com"
-        assert saved_user.public_key == "public-key"
         assert saved_user.description is None
         assert saved_user.photo_file_keys is None
         assert saved_user.hashed_password == HashedString("hashed")
         assert result.access_token == "access_token"
         assert result.refresh_token == "refresh_token"
         assert result.user_id == assigned_id.value
-        assert result.public_key == "public-key"
         password_hasher.hash.assert_called_once_with("Password123!")
         uow.users.add.assert_called_once()
         uow.commit.assert_called_once()

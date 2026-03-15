@@ -1,4 +1,3 @@
-from src.application.commands.interaction.record_action.dto import RecordUserActionInput, RecordUserActionOutput
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.application.interfaces.uow import UnitOfWork
 from src.domain.chat.entities.chat import Chat
@@ -11,9 +10,10 @@ from src.domain.user.exceptions import UserNotFoundError
 from src.domain.user.value_objects.user_id import UserId
 
 
-class RecordUserActionUsecase:
+class InteractionActionExecutor:
     def __init__(
         self,
+        *,
         uow: UnitOfWork,
         interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
@@ -28,9 +28,13 @@ class RecordUserActionUsecase:
         self._restriction_threshold = restriction_threshold
         self._restriction_window_minutes = restriction_window_minutes
 
-    async def execute(self, dto: RecordUserActionInput) -> RecordUserActionOutput:
-        actor_user_id = UserId(dto.actor_user_id)
-        target_user_id = UserId(dto.target_user_id)
+    async def execute(
+        self,
+        *,
+        actor_user_id: UserId,
+        target_user_id: UserId,
+        action_type: UserActionType,
+    ) -> tuple[Match | None, Chat | None]:
         created_match: Match | None = None
         chat: Chat | None = None
         actor = None
@@ -39,13 +43,11 @@ class RecordUserActionUsecase:
         async with self._uow as uow:
             actor = await uow.users.get_by_id(actor_user_id)
             if actor is None:
-                msg = "User not found"
-                raise UserNotFoundError(msg)
+                raise UserNotFoundError("User not found")
 
             target = await uow.users.get_by_id(target_user_id)
             if target is None:
-                msg = "Target user not found"
-                raise UserNotFoundError(msg)
+                raise UserNotFoundError("Target user not found")
 
             seen_in_bank_ids = await uow.viewed_profiles.get_viewed_in_bank_ids(actor_user_id)
             self._interaction_policy.ensure_target_was_seen(
@@ -64,23 +66,17 @@ class RecordUserActionUsecase:
                 actor_user_id=actor_user_id,
                 target_user_id=target_user_id,
             )
-            requested_action_type = UserActionType(dto.action_type)
-            if existing_action is not None and existing_action.action_type == requested_action_type:
-                return RecordUserActionOutput(
-                    is_match=False,
-                    match_id=None,
-                    matched_user_id=None,
-                    chat_id=None,
-                )
+            if existing_action is not None and existing_action.action_type == action_type:
+                return None, None
 
             action = UserAction.create(
                 actor_user_id=actor_user_id,
                 target_user_id=target_user_id,
-                action_type=requested_action_type,
+                action_type=action_type,
             )
             await uow.user_actions.upsert(action)
 
-            if requested_action_type == UserActionType.LIKE:
+            if action_type == UserActionType.LIKE:
                 reciprocal_action = await uow.user_actions.get_by_users(
                     actor_user_id=target_user_id,
                     target_user_id=actor_user_id,
@@ -106,7 +102,7 @@ class RecordUserActionUsecase:
                             second_user_id=target_user_id,
                         )
                         await uow.chats.add(chat)
-            elif requested_action_type == UserActionType.BLOCK:
+            elif action_type == UserActionType.BLOCK:
                 chat = await uow.chats.get_by_users(
                     first_user_id=actor_user_id,
                     second_user_id=target_user_id,
@@ -129,9 +125,4 @@ class RecordUserActionUsecase:
                 chat_id=chat.id,
             )
 
-        return RecordUserActionOutput(
-            is_match=created_match is not None,
-            match_id=getattr(created_match, "id", None),
-            matched_user_id=target_user_id.value if created_match is not None else None,
-            chat_id=getattr(chat, "id", None) if created_match is not None else None,
-        )
+        return created_match, chat

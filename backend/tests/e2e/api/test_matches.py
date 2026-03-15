@@ -1,7 +1,16 @@
 from uuid import uuid4
 
 
-def _register_user(client, *, email: str, first_name: str, second_name: str, gender: str, in_bank_id: str) -> dict:
+def _register_user(
+    client,
+    *,
+    email: str,
+    first_name: str,
+    second_name: str,
+    gender: str,
+    in_bank_id: str,
+    android_push_token: str | None = None,
+) -> dict:
     response = client.post(
         "/api/v1/users/auth/register",
         json={
@@ -12,9 +21,9 @@ def _register_user(client, *, email: str, first_name: str, second_name: str, gen
             "city": "Moscow",
             "email": email,
             "in_bank_id": in_bank_id,
-            "public_key": f"pk-{first_name.lower()}",
             "description": f"{first_name} bio",
             "photo_file_keys": [f"{first_name.lower()}-photo"],
+            "android_push_token": android_push_token,
             "password": "Password123!",
         },
     )
@@ -49,6 +58,7 @@ def test_mutual_like_creates_match_and_creates_chat(client, mock_ml_service, moc
         second_name=f"Demo-{suffix}",
         gender="FEMALE",
         in_bank_id=f"FEMALE-{suffix}",
+        android_push_token="fcm-anna",
     )
     second_user = _register_user(
         client,
@@ -62,13 +72,12 @@ def test_mutual_like_creates_match_and_creates_chat(client, mock_ml_service, moc
     first_token = _login(client, email=first_email)
     second_token = _login(client, email=second_email)
 
-    for token, push_token in ((first_token, "fcm-anna"), (second_token, "fcm-oleg")):
-        response = client.patch(
-            "/api/v1/users/profile/android-push-token",
-            headers=_auth_headers(token),
-            json={"token": push_token},
-        )
-        assert response.status_code == 204
+    response = client.patch(
+        "/api/v1/users/profile",
+        headers=_auth_headers(second_token),
+        json={"android_push_token": "fcm-oleg"},
+    )
+    assert response.status_code == 200
 
     first_feed = client.get("/api/v1/recommendations", headers=_auth_headers(first_token))
     second_feed = client.get("/api/v1/recommendations", headers=_auth_headers(second_token))
@@ -76,12 +85,9 @@ def test_mutual_like_creates_match_and_creates_chat(client, mock_ml_service, moc
     assert second_feed.status_code == 200
 
     first_like = client.post(
-        "/api/v1/interactions/actions",
+        "/api/v1/interactions/likes",
         headers=_auth_headers(first_token),
-        json={
-            "target_user_id": second_user["user"]["id"],
-            "action": "LIKE",
-        },
+        json={"target_user_id": second_user["user"]["id"]},
     )
     assert first_like.status_code == 200
     assert first_like.json() == {
@@ -92,12 +98,9 @@ def test_mutual_like_creates_match_and_creates_chat(client, mock_ml_service, moc
     }
 
     second_like = client.post(
-        "/api/v1/interactions/actions",
+        "/api/v1/interactions/likes",
         headers=_auth_headers(second_token),
-        json={
-            "target_user_id": first_user["user"]["id"],
-            "action": "LIKE",
-        },
+        json={"target_user_id": first_user["user"]["id"]},
     )
     assert second_like.status_code == 200
     assert second_like.json()["is_match"] is True
@@ -122,5 +125,4 @@ def test_mutual_like_creates_match_and_creates_chat(client, mock_ml_service, moc
     first_chat = client.get(f"/api/v1/chats/{chat_id}", headers=_auth_headers(first_token))
     assert first_chat.status_code == 200
     assert first_chat.json()["status"] == "OPEN"
-    assert first_chat.json()["counterpart"]["public_key"] == "pk-oleg"
     assert first_chat.json()["messages"] == []

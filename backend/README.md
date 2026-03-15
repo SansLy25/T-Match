@@ -31,109 +31,100 @@ You can override them with `DEV_POSTGRES_PORT`, `DEV_MINIO_PORT`, `DEV_MINIO_CON
 
 If `8000` is busy, the script picks the next free backend port and prints it before startup.
 
-## API overview
+## Отчет по бизнес-логике
 
-Base path: `/api/v1`
+### Общая модель
 
-Authentication:
-- Protected endpoints require `Authorization: Bearer <access_token>`.
-- Registration requires `public_key`. This key is later returned in chat payloads so clients can encrypt messages end-to-end on the client side.
+Сервис реализует dating-сценарий с такими основными сущностями:
+- пользователь;
+- рекомендации;
+- взаимодействия между пользователями;
+- мэтч;
+- чат;
+- жалоба на пользователя;
+- push-уведомления.
 
-### Auth
+Базовый префикс API: `/api/v1`.
 
-`POST /users/auth/register`
+Все защищенные endpoint'ы требуют `Authorization: Bearer <access_token>`.
 
-Request:
+### Пользователь
 
-```json
-{
-  "first_name": "Anna",
-  "second_name": "Ivanova",
-  "gender": "FEMALE",
-  "age": 28,
-  "city": "Moscow",
-  "email": "anna@example.com",
-  "in_bank_id": "bank-user-1",
-  "public_key": "base64-or-pem-public-key",
-  "description": "About me",
-  "photo_file_keys": ["anna-photo"],
-  "password": "Password123!"
-}
-```
+Пользователь регистрируется через `POST /users/auth/register`.
 
-Response:
+При регистрации обязательно передаются:
+- `first_name`
+- `second_name`
+- `gender`
+- `age`
+- `city`
+- `email`
+- `in_bank_id`
+- `password`
 
-```json
-{
-  "user": {
-    "id": "uuid",
-    "first_name": "Anna",
-    "second_name": "Ivanova",
-    "email": "anna@example.com",
-    "public_key": "base64-or-pem-public-key",
-    "description": "About me",
-    "photo_file_keys": ["anna-photo"],
-    "ready_to_give": true
-  },
-  "tokens": {
-    "access_token": "jwt",
-    "refresh_token": "jwt"
-  }
-}
-```
-
-`POST /users/auth/login`
-
-```json
-{
-  "email": "anna@example.com",
-  "password": "Password123!"
-}
-```
-
-`POST /users/token/refresh`
-
-```json
-{
-  "refresh_token": "jwt"
-}
-```
-
-### Profile
-
-`GET /users/profile`
-
-Returns current user profile including `public_key`.
-
-`PATCH /users/profile`
-
-Updates:
+Опционально можно передать:
 - `description`
 - `photo_file_keys`
+- `android_push_token`
 
-`PATCH /users/profile/android-push-token`
+Бизнес-правила пользователя:
+- email нормализуется и валидируется;
+- возраст должен быть в диапазоне `(14, 100)`;
+- пользователь считается `ready_to_give=true`, если у него заполнены `description` и `photo_file_keys`;
+- при регистрации создаются access и refresh токены;
+- после регистрации пользователь может быть зарегистрирован во внешнем ML-сервисе вместе со своими транзакциями.
 
-Request:
+`android_push_token`:
+- может быть передан сразу на регистрации;
+- может быть изменен позже через `PATCH /users/profile`;
+- может быть сброшен в `null`.
+
+### Профиль
+
+`GET /users/profile` возвращает профиль текущего пользователя.
+
+`PATCH /users/profile` позволяет менять:
+- `description`
+- `photo_file_keys`
+- `android_push_token`
+
+Пример:
 
 ```json
 {
-  "token": "fcm-registration-token"
+  "description": "Люблю кофе и путешествия",
+  "photo_file_keys": ["photo-1", "photo-2"],
+  "android_push_token": "fcm-registration-token"
 }
 ```
 
-To clear the token:
+Чтобы очистить push token:
 
 ```json
 {
-  "token": null
+  "android_push_token": null
 }
 ```
 
-### Recommendations
+### Рекомендации
 
-`GET /recommendations`
+`GET /recommendations` возвращает ленту кандидатов.
 
-Response:
+Источник кандидатов:
+- при доступности ML используется ML-рекомендация;
+- при недоступности ML используется fallback-логика из локальной базы.
+
+Бизнес-правила выдачи:
+- если текущий пользователь не найден, возвращается пустой список;
+- если пользователь временно ограничен из-за жалоб, доступ к ленте запрещается;
+- уже просмотренные профили повторно не выдаются;
+- пользователи, с которыми уже был `LIKE`, `DISLIKE` или `BLOCK`, не выдаются;
+- пользователи, которые заблокировали текущего пользователя, не выдаются;
+- кандидаты, попавшие под ограничение из-за жалоб, не выдаются;
+- после выдачи кандидат помечается как просмотренный;
+- размер ленты ограничен настройкой `RECOMMENDATIONS_FEED_SIZE`.
+
+Ответ:
 
 ```json
 {
@@ -153,18 +144,26 @@ Response:
 }
 ```
 
-### Interactions
+### Взаимодействия
 
-`POST /interactions/actions`
+Поддерживаются три явных действия:
+- `LIKE`
+- `DISLIKE`
+- `BLOCK`
 
-Used for `LIKE`, `DISLIKE`, `BLOCK`.
+Все действия можно совершать только по пользователю, который ранее был показан в ленте.
+
+Если пользователь временно ограничен из-за жалоб, он не может выполнять действия.
+
+#### Лайк
+
+`POST /interactions/likes`
 
 Request:
 
 ```json
 {
-  "target_user_id": "uuid",
-  "action": "LIKE"
+  "target_user_id": "uuid"
 }
 ```
 
@@ -179,12 +178,71 @@ Response:
 }
 ```
 
-Notes:
-- `is_match=false` means no mutual like yet.
-- `chat_id` is returned only when a chat is created from a new match.
-- `BLOCK` closes an existing chat by moving it to `BLOCKED`.
+Бизнес-правила лайка:
+- если такой же лайк уже существует, операция идемпотентна;
+- если встречного лайка еще нет, просто сохраняется `LIKE`;
+- если встречный `LIKE` уже есть, создается мэтч;
+- при создании нового мэтча автоматически создается чат;
+- `chat_id` возвращается только если в результате текущего лайка возник новый чат;
+- при создании чата отправляется push `chat_created` обеим сторонам, если у них есть `android_push_token`.
+
+#### Дизлайк
+
+`POST /interactions/dislikes`
+
+Request:
+
+```json
+{
+  "target_user_id": "uuid"
+}
+```
+
+Response: `204 No Content`
+
+Бизнес-правила дизлайка:
+- если такой же дизлайк уже существует, операция идемпотентна;
+- дизлайк не создает мэтч и не создает чат;
+- дизлайк обновляет предыдущее действие, если до этого было другое взаимодействие.
+
+#### Блокировка
+
+`POST /interactions/blocks`
+
+Request:
+
+```json
+{
+  "target_user_id": "uuid"
+}
+```
+
+Response: `204 No Content`
+
+Бизнес-правила блокировки:
+- если такой же блок уже существует, операция идемпотентна;
+- блокировка обновляет предыдущее действие;
+- если между пользователями уже существует чат со статусом `OPEN`, он переводится в `BLOCKED`;
+- после блокировки чат остается доступным для чтения, но отправка сообщений в него запрещается;
+- заблокированные связи исключаются из будущих рекомендаций.
+
+### Мэтчи
+
+Мэтч возникает только при взаимном `LIKE`.
+
+Мэтч:
+- создается один раз на пару пользователей;
+- хранится отдельно от действий;
+- не создает повторный чат, если чат уже существует;
+- доступен через `GET /interactions/matches`.
+
+`GET /interactions/matches` возвращает список мэтчей текущего пользователя.
+
+### Жалобы
 
 `POST /interactions/reports`
+
+Request:
 
 ```json
 {
@@ -194,19 +252,39 @@ Notes:
 }
 ```
 
-`GET /interactions/matches`
+Жалобы используются для временного ограничения пользователя.
 
-Returns the current user's matches.
+Бизнес-правила:
+- учитываются только уникальные репортеры;
+- учитывается временное окно `REPORT_RESTRICTION_WINDOW_MINUTES`;
+- если число уникальных жалобщиков достигает `REPORT_RESTRICTION_THRESHOLD`, пользователь временно ограничивается;
+- ограниченный пользователь:
+  - не может получать ленту;
+  - не может лайкать, дизлайкать и блокировать.
 
-### Chats
+### Чаты
 
-Chats are created automatically on mutual `LIKE`.
+Чат создается автоматически только после нового мэтча.
 
-Chat status:
-- `OPEN`: sending messages is allowed.
-- `BLOCKED`: sending messages is forbidden.
+Отдельного endpoint'а для создания чата нет. Это означает, что пользователь может писать сообщения только тому, с кем уже произошел мэтч.
 
-Messages are stored as opaque `cipher_text`. The backend does not decrypt them.
+Ограничения доступа:
+- чат всегда содержит ровно двух участников;
+- получить чат или удалить чат может только его участник;
+- отправить сообщение может только участник чата;
+- если чат отсутствует, запись невозможна;
+- если чат заблокирован, запись невозможна.
+
+Статусы чата:
+- `OPEN` — сообщения разрешены;
+- `BLOCKED` — сообщения запрещены.
+
+Сообщения:
+- backend хранит обычный текст сообщения;
+- сообщение содержит `sender_user_id`, `created_at` и `text`;
+- порядок чтения сообщений — по времени создания.
+
+#### Список чатов
 
 `GET /chats`
 
@@ -221,14 +299,15 @@ Response:
       "user_id": "uuid",
       "first_name": "Oleg",
       "second_name": "Petrov",
-      "photo_file_keys": ["oleg-photo"],
-      "public_key": "counterpart-public-key"
+      "photo_file_keys": ["oleg-photo"]
     },
     "created_at": "2026-03-15T12:00:00Z",
     "updated_at": "2026-03-15T12:05:00Z"
   }
 ]
 ```
+
+#### Получение конкретного чата
 
 `GET /chats/{chat_id}`
 
@@ -242,15 +321,14 @@ Response:
     "user_id": "uuid",
     "first_name": "Oleg",
     "second_name": "Petrov",
-    "photo_file_keys": ["oleg-photo"],
-    "public_key": "counterpart-public-key"
+    "photo_file_keys": ["oleg-photo"]
   },
   "messages": [
     {
       "message_id": "uuid",
       "sender_user_id": "uuid",
       "created_at": "2026-03-15T12:06:00Z",
-      "cipher_text": "encrypted-payload"
+      "text": "hello"
     }
   ],
   "created_at": "2026-03-15T12:00:00Z",
@@ -258,13 +336,15 @@ Response:
 }
 ```
 
+#### Отправка сообщения
+
 `POST /chats/{chat_id}/messages`
 
 Request:
 
 ```json
 {
-  "cipher_text": "encrypted-payload"
+  "text": "hello"
 }
 ```
 
@@ -277,16 +357,46 @@ Response:
 }
 ```
 
+Бизнес-правила отправки:
+- сообщение можно отправить только в существующий чат;
+- отправитель должен быть участником чата;
+- чат должен быть в статусе `OPEN`;
+- в `BLOCKED` чат запись запрещена.
+
+#### Удаление чата
+
 `DELETE /chats/{chat_id}`
 
-Deletes the chat and its messages for both participants.
+Удаляет чат и все его сообщения для обеих сторон.
 
-## Push notifications
+Бизнес-правила:
+- удалить чат может только участник;
+- удаление физическое, а не soft delete.
 
-Currently implemented:
-- `chat_created` notification is sent when a new chat is created after a mutual like.
+### Push-уведомления
 
-Currently not implemented:
-- push notification on every new incoming message.
+Сейчас реализовано только одно push-событие:
+- `chat_created` — отправляется обеим сторонам при создании нового чата после взаимного лайка.
 
-If you want, the next step is to add `message_received` push on `POST /chats/{chat_id}/messages`.
+Условия отправки:
+- у получателя должен быть сохранен `android_push_token`;
+- если токен не задан, уведомление не отправляется;
+- если Firebase не настроен, backend работает через no-op реализацию и не падает.
+
+Сейчас не реализовано:
+- push на новое входящее сообщение;
+- push на блокировку;
+- push на жалобу или модерацию.
+
+### Краткий сценарий жизненного цикла
+
+1. Пользователь регистрируется, при желании сразу передает `android_push_token`.
+2. Пользователь получает ленту рекомендаций.
+3. Пользователь может поставить `LIKE`, `DISLIKE` или `BLOCK` только тем, кого уже видел в ленте.
+4. Если `LIKE` становится взаимным, создаются:
+   - мэтч;
+   - чат;
+   - push `chat_created`.
+5. Пока чат в статусе `OPEN`, участники могут обмениваться сообщениями.
+6. Если один из участников делает `BLOCK`, чат переходит в `BLOCKED`, запись в него становится невозможной.
+7. Любой участник может удалить чат целиком.

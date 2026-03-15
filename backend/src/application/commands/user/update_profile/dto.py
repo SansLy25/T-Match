@@ -8,6 +8,8 @@ class UpdateProfileInput:
     user_id: UserId
     description: str | None = None
     photo_file_keys: list[str] | None = None
+    android_push_token: str | None = None
+    update_android_push_token: bool = False
 
 
 @dataclass(frozen=True)

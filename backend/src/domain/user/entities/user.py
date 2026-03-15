@@ -22,7 +22,6 @@ class User(BaseEntity):
     city: str
     in_bank_id: str
     email: str
-    public_key: str
     description: str | None
     photo_file_keys: list[str] | None
     android_push_token: str | None
@@ -30,8 +29,6 @@ class User(BaseEntity):
 
     def __post_init__(self) -> None:
         self._validate_and_normalize_email()
-        if not self.public_key.strip():
-            raise InvalidUserDataError("Public key cannot be empty")
         if not (14 < self.age < 100):
             raise InvalidUserDataError("Age must be between 14 and 100")
 

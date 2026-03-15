@@ -29,7 +29,6 @@ class SqlAlchemyGetProfileQueryHandler(GetProfileQueryHandlerInterface):
             first_name=user_model.first_name,
             second_name=user_model.second_name,
             email=user_model.email,
-            public_key=user_model.public_key,
             description=user_model.description,
             photo_file_keys=user_model.photo_file_keys,
             ready_to_give=bool(user_model.description and user_model.photo_file_keys),

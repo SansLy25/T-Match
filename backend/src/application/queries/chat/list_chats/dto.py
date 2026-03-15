@@ -18,6 +18,5 @@ class ChatSummaryOutput:
     counterpart_first_name: str
     counterpart_second_name: str
     counterpart_photo_file_keys: list[str] | None
-    counterpart_public_key: str
     created_at: datetime
     updated_at: datetime
