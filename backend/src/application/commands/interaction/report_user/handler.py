@@ -1,4 +1,5 @@
 from src.application.commands.interaction.report_user.dto import ReportUserInput
+from src.application.interfaces.ml_service import EventType, MLService
 from src.application.interfaces.uow import UnitOfWork
 from src.domain.interaction.entities.user_action import UserAction
 from src.domain.interaction.entities.user_report import UserReport
@@ -12,12 +13,14 @@ class ReportUserUsecase:
     def __init__(
         self,
         uow: UnitOfWork,
+        ml_service: MLService,
         interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         restriction_threshold: int,
         restriction_window_minutes: int,
     ) -> None:
         self._uow = uow
+        self._ml_service = ml_service
         self._interaction_policy = interaction_policy
         self._report_safety = report_safety
         self._restriction_threshold = restriction_threshold
@@ -68,3 +71,9 @@ class ReportUserUsecase:
                 )
             )
             await uow.commit()
+
+        await self._ml_service.send_event(
+            EventType.REPORT,
+            reporter.in_bank_id,
+            target.in_bank_id,
+        )

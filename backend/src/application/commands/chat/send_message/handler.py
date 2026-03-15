@@ -1,5 +1,6 @@
 from src.application.commands.chat.common import BaseChatActionUsecase
 from src.application.commands.chat.send_message.dto import SendChatMessageInput, SendChatMessageOutput
+from src.application.interfaces.ml_service import EventType, MLService
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.application.interfaces.uow import UnitOfWork
 from src.domain.chat.entities.message import ChatMessage
@@ -15,6 +16,7 @@ class SendChatMessageUsecase(BaseChatActionUsecase):
         *,
         uow: UnitOfWork,
         report_safety: ReportSafetyService,
+        ml_service: MLService,
         push_notification_service: PushNotificationService,
         restriction_threshold: int,
         restriction_window_minutes: int,
@@ -25,6 +27,7 @@ class SendChatMessageUsecase(BaseChatActionUsecase):
             restriction_threshold=restriction_threshold,
             restriction_window_minutes=restriction_window_minutes,
         )
+        self._ml_service = ml_service
         self._push_notification_service = push_notification_service
 
     async def execute(self, dto: SendChatMessageInput) -> SendChatMessageOutput:
@@ -59,6 +62,11 @@ class SendChatMessageUsecase(BaseChatActionUsecase):
             sender=sender,
             chat_id=dto.chat_id,
             text=dto.text,
+        )
+        await self._ml_service.send_event(
+            EventType.MESSAGE,
+            sender.in_bank_id,
+            recipient.in_bank_id,
         )
 
         if message.id is None:

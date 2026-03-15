@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
+from enum import StrEnum
 
 if TYPE_CHECKING:
     from src.domain.user.entities.transaction import Transaction
@@ -18,9 +19,21 @@ class MLRecommendationResult:
     recommendations: list[MLRecommendation]
 
 
+class EventType(StrEnum):
+    LIKE = "like"
+    DISLIKE = "dislike"
+    REPORT = "report"
+    UNBLOCK = "unblock"
+    BLOCK = "block"
+    MESSAGE = "message"
+
+
+
 class MLService(Protocol):
     async def register_user(self, user: "User", transactions: list["Transaction"]) -> None: ...
 
     async def ingest_transactions(self, in_bank_id: str, transactions: list["Transaction"]) -> None: ...
 
     async def get_recommendations(self, in_bank_id: str, top_k: int) -> MLRecommendationResult: ...
+
+    async def send_event(self, event_type: EventType, from_user_in_bank_id: str, to_user_in_bank_id: str) -> None: ...

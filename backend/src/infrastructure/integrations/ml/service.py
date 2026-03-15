@@ -1,10 +1,12 @@
 import asyncio
 import logging
+from datetime import UTC, datetime
 from typing import Any, override
 
 import aiohttp
 
 from src.application.interfaces.ml_service import (
+    EventType,
     MLRecommendation,
     MLRecommendationResult,
     MLService,
@@ -24,6 +26,7 @@ class AiohttpMLService(MLService):
         register_user_path: str,
         ingest_path: str,
         recommendations_path: str,
+        events_path: str,
         request_timeout_seconds: float,
         photo_base_url: str,
     ) -> None:
@@ -32,6 +35,7 @@ class AiohttpMLService(MLService):
         self._register_user_path = register_user_path
         self._ingest_path = ingest_path
         self._recommendations_path = recommendations_path
+        self._events_path = events_path
         self._timeout = aiohttp.ClientTimeout(total=request_timeout_seconds)
         self._photo_base_url = photo_base_url.rstrip("/")
 
@@ -97,6 +101,38 @@ class AiohttpMLService(MLService):
         except ValueError:
             logger.exception("ML recommendations payload error for in_bank_id=%s", in_bank_id)
             return MLRecommendationResult(used=False, recommendations=[])
+
+    @override
+    async def send_event(
+        self,
+        event_type: EventType,
+        from_user_in_bank_id: str,
+        to_user_in_bank_id: str,
+    ) -> None:
+        payload = {
+            "user_from_id": from_user_in_bank_id,
+            "user_to_id": to_user_in_bank_id,
+            "event_type": event_type.value,
+            "date": datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        }
+        url = self._base_url + self._events_path
+        try:
+            async with self._session.post(url, json=payload, timeout=self._timeout) as resp:
+                if resp.status >= 400:  # noqa: PLR2004
+                    logger.warning(
+                        "ML event failed: status=%s from=%s to=%s type=%s",
+                        resp.status,
+                        from_user_in_bank_id,
+                        to_user_in_bank_id,
+                        event_type.value,
+                    )
+        except Exception:
+            logger.exception(
+                "ML event request error for from=%s to=%s type=%s",
+                from_user_in_bank_id,
+                to_user_in_bank_id,
+                event_type.value,
+            )
 
     def _extract_recommendations(self, data: dict[str, Any]) -> list[MLRecommendation]:
         cards = data.get("cards", [])

@@ -1,5 +1,6 @@
 from src.application.commands.interaction.common import BaseActionUseCase
 from src.application.commands.interaction.like_user.dto import LikeUserInput, LikeUserOutput
+from src.application.interfaces.ml_service import EventType, MLService
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.domain.interaction.services import LikeActionService
 from src.domain.user.entities.user import User
@@ -11,10 +12,11 @@ class LikeUserUsecase(BaseActionUseCase):
         self,
         *,
         like_action_service: LikeActionService,
+        ml_service: MLService,
         push_notification_service: PushNotificationService,
         **kwargs,
     ) -> None:
-        super().__init__(**kwargs)
+        super().__init__(ml_service=ml_service, **kwargs)
         self._like_action_service = like_action_service
         self._push_notification_service = push_notification_service
 
@@ -39,6 +41,13 @@ class LikeUserUsecase(BaseActionUseCase):
 
         actor: User = context.actor
         target: User = context.target
+
+        if result.action_changed:
+            await self._ml_service.send_event(
+                EventType.LIKE,
+                actor.in_bank_id,
+                target.in_bank_id,
+            )
 
         if result.created_match is not None and result.chat is not None:
             if result.chat.id is None:

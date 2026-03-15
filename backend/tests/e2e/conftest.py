@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.domain.common.exceptions import BaseDomainError
-from src.application.interfaces.ml_service import MLRecommendation, MLRecommendationResult, MLService
+from src.application.interfaces.ml_service import EventType, MLRecommendation, MLRecommendationResult, MLService
 from src.domain.user.entities.transaction import Transaction
 from src.domain.user.entities.user import User
 
@@ -78,6 +78,14 @@ class MockMLService(MLService):
             used=self.available,
             recommendations=self.recommendations_by_user.get(in_bank_id, [])[:top_k],
         )
+
+    async def send_event(
+        self,
+        event_type: EventType,
+        from_user_in_bank_id: str,
+        to_user_in_bank_id: str,
+    ) -> None:
+        _ = (event_type, from_user_in_bank_id, to_user_in_bank_id)
 
 
 @dataclass

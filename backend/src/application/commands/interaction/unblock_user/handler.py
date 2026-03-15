@@ -1,12 +1,13 @@
 from src.application.commands.interaction.common import BaseActionUseCase
 from src.application.commands.interaction.unblock_user.dto import UnblockUserInput
+from src.application.interfaces.ml_service import EventType, MLService
 from src.domain.interaction.services import UnblockActionService
 from src.domain.user.value_objects.user_id import UserId
 
 
 class UnblockUserUsecase(BaseActionUseCase):
-    def __init__(self, *, unblock_action_service: UnblockActionService, **kwargs) -> None:
-        super().__init__(**kwargs)
+    def __init__(self, *, unblock_action_service: UnblockActionService, ml_service: MLService, **kwargs) -> None:
+        super().__init__(ml_service=ml_service, **kwargs)
         self._unblock_action_service = unblock_action_service
 
     async def execute(self, dto: UnblockUserInput) -> None:
@@ -14,7 +15,7 @@ class UnblockUserUsecase(BaseActionUseCase):
         target_user_id = UserId(dto.target_user_id)
 
         async with self._uow:
-            await self._prepare_action_context(
+            context = await self._prepare_action_context(
                 actor_user_id=actor_user_id,
                 target_user_id=target_user_id,
             )
@@ -26,3 +27,8 @@ class UnblockUserUsecase(BaseActionUseCase):
             )
             if changed:
                 await self._uow.commit()
+                await self._ml_service.send_event(
+                    EventType.UNBLOCK,
+                    context.actor.in_bank_id,
+                    context.target.in_bank_id,
+                )

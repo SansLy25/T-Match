@@ -5,6 +5,7 @@ from src.application.commands.interaction.dislike_user.handler import DislikeUse
 from src.application.commands.interaction.like_user.handler import LikeUserUsecase
 from src.application.commands.interaction.report_user.handler import ReportUserUsecase
 from src.application.commands.interaction.unblock_user.handler import UnblockUserUsecase
+from src.application.interfaces.ml_service import MLService
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.domain.interaction.services import (
     BlockActionService,
@@ -49,6 +50,7 @@ class InteractionUseCaseProvider(Provider):
     def provide_like_user_usecase(
         self,
         uow: SqlAlchemyUnitOfWork,
+        ml_service: MLService,
         interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         like_action_service: LikeActionService,
@@ -57,6 +59,7 @@ class InteractionUseCaseProvider(Provider):
     ) -> LikeUserUsecase:
         return LikeUserUsecase(
             uow=uow,
+            ml_service=ml_service,
             interaction_policy=interaction_policy,
             report_safety=report_safety,
             like_action_service=like_action_service,
@@ -69,6 +72,7 @@ class InteractionUseCaseProvider(Provider):
     def provide_dislike_user_usecase(
         self,
         uow: SqlAlchemyUnitOfWork,
+        ml_service: MLService,
         interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         dislike_action_service: DislikeActionService,
@@ -76,6 +80,7 @@ class InteractionUseCaseProvider(Provider):
     ) -> DislikeUserUsecase:
         return DislikeUserUsecase(
             uow=uow,
+            ml_service=ml_service,
             interaction_policy=interaction_policy,
             report_safety=report_safety,
             dislike_action_service=dislike_action_service,
@@ -87,6 +92,7 @@ class InteractionUseCaseProvider(Provider):
     def provide_block_user_usecase(
         self,
         uow: SqlAlchemyUnitOfWork,
+        ml_service: MLService,
         interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         block_action_service: BlockActionService,
@@ -94,6 +100,7 @@ class InteractionUseCaseProvider(Provider):
     ) -> BlockUserUsecase:
         return BlockUserUsecase(
             uow=uow,
+            ml_service=ml_service,
             interaction_policy=interaction_policy,
             report_safety=report_safety,
             block_action_service=block_action_service,
@@ -105,12 +112,14 @@ class InteractionUseCaseProvider(Provider):
     def provide_report_user_usecase(
         self,
         uow: SqlAlchemyUnitOfWork,
+        ml_service: MLService,
         interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         settings: Settings,
     ) -> ReportUserUsecase:
         return ReportUserUsecase(
             uow=uow,
+            ml_service=ml_service,
             interaction_policy=interaction_policy,
             report_safety=report_safety,
             restriction_threshold=settings.REPORT_RESTRICTION_THRESHOLD,
@@ -121,6 +130,7 @@ class InteractionUseCaseProvider(Provider):
     def provide_unblock_user_usecase(
         self,
         uow: SqlAlchemyUnitOfWork,
+        ml_service: MLService,
         interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         unblock_action_service: UnblockActionService,
@@ -128,6 +138,7 @@ class InteractionUseCaseProvider(Provider):
     ) -> UnblockUserUsecase:
         return UnblockUserUsecase(
             uow=uow,
+            ml_service=ml_service,
             interaction_policy=interaction_policy,
             report_safety=report_safety,
             unblock_action_service=unblock_action_service,

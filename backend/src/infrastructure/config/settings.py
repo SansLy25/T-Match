@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     ML_REGISTER_USER_PATH: str = "/v2/users/register"
     ML_INGEST_PATH: str = "/v2/ingest/transactions/batch"
     ML_RECOMMENDATIONS_PATH: str = "/v2/inference"
+    ML_EVENTS_PATH: str = "/v2/ingest/interactions/event"
     ML_REQUEST_TIMEOUT_SECONDS: float = 5.0
     ML_PHOTO_BASE_URL: str = "https://files.local"
 

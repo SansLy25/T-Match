@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from src.application.interfaces.ml_service import MLService
 from src.application.interfaces.uow import UnitOfWork
 from src.domain.interaction.entities.user_action import UserAction
 from src.domain.interaction.exceptions import InvalidInteractionError
@@ -23,12 +24,14 @@ class BaseActionUseCase:
         *,
         uow: UnitOfWork,
         interaction_policy: InteractionPolicyService,
+        ml_service: MLService,
         report_safety: ReportSafetyService,
         restriction_threshold: int,
         restriction_window_minutes: int,
     ) -> None:
         self._uow = uow
         self._interaction_policy = interaction_policy
+        self._ml_service = ml_service
         self._report_safety = report_safety
         self._restriction_threshold = restriction_threshold
         self._restriction_window_minutes = restriction_window_minutes

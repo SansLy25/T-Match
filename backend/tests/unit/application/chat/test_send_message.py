@@ -6,6 +6,7 @@ import pytest
 from src.application.commands.chat.common import BaseChatActionUsecase
 from src.application.commands.chat.send_message.dto import SendChatMessageInput
 from src.application.commands.chat.send_message.handler import SendChatMessageUsecase
+from src.application.interfaces.ml_service import EventType, MLService
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.domain.chat.entities.chat import Chat
 from src.domain.chat.enums import ChatStatus
@@ -28,10 +29,13 @@ class TestSendChatMessageUsecase:
         push_service = AsyncMock(spec=PushNotificationService)
         push_service.send_match_notification = AsyncMock()
         push_service.send_message_received_notification = AsyncMock()
+        ml_service = AsyncMock(spec=MLService)
+        ml_service.send_event = AsyncMock()
 
         usecase = SendChatMessageUsecase(
             uow=uow,
             report_safety=ReportSafetyService(),
+            ml_service=ml_service,
             push_notification_service=push_service,
             restriction_threshold=5,
             restriction_window_minutes=10,
@@ -48,6 +52,11 @@ class TestSendChatMessageUsecase:
         uow.chat_messages.add.assert_called_once()
         uow.commit.assert_called_once()
         push_service.send_message_received_notification.assert_awaited_once()
+        ml_service.send_event.assert_awaited_once_with(
+            EventType.MESSAGE,
+            sender.in_bank_id,
+            counterpart.in_bank_id,
+        )
 
     async def test_rejects_missing_chat(self) -> None:
         sender = make_user()
@@ -56,10 +65,13 @@ class TestSendChatMessageUsecase:
         push_service = AsyncMock(spec=PushNotificationService)
         push_service.send_match_notification = AsyncMock()
         push_service.send_message_received_notification = AsyncMock()
+        ml_service = AsyncMock(spec=MLService)
+        ml_service.send_event = AsyncMock()
 
         usecase = SendChatMessageUsecase(
             uow=uow,
             report_safety=ReportSafetyService(),
+            ml_service=ml_service,
             push_notification_service=push_service,
             restriction_threshold=5,
             restriction_window_minutes=10,
@@ -73,6 +85,7 @@ class TestSendChatMessageUsecase:
                 )
             )
         push_service.send_message_received_notification.assert_not_called()
+        ml_service.send_event.assert_not_called()
 
     async def test_rejects_non_participant(self) -> None:
         sender = make_user()
@@ -85,10 +98,13 @@ class TestSendChatMessageUsecase:
         push_service = AsyncMock(spec=PushNotificationService)
         push_service.send_match_notification = AsyncMock()
         push_service.send_message_received_notification = AsyncMock()
+        ml_service = AsyncMock(spec=MLService)
+        ml_service.send_event = AsyncMock()
 
         usecase = SendChatMessageUsecase(
             uow=uow,
             report_safety=ReportSafetyService(),
+            ml_service=ml_service,
             push_notification_service=push_service,
             restriction_threshold=5,
             restriction_window_minutes=10,
@@ -102,6 +118,7 @@ class TestSendChatMessageUsecase:
                 )
             )
         push_service.send_message_received_notification.assert_not_called()
+        ml_service.send_event.assert_not_called()
 
     async def test_rejects_blocked_chat(self) -> None:
         sender = make_user()
@@ -113,10 +130,13 @@ class TestSendChatMessageUsecase:
         push_service = AsyncMock(spec=PushNotificationService)
         push_service.send_match_notification = AsyncMock()
         push_service.send_message_received_notification = AsyncMock()
+        ml_service = AsyncMock(spec=MLService)
+        ml_service.send_event = AsyncMock()
 
         usecase = SendChatMessageUsecase(
             uow=uow,
             report_safety=ReportSafetyService(),
+            ml_service=ml_service,
             push_notification_service=push_service,
             restriction_threshold=5,
             restriction_window_minutes=10,
@@ -132,6 +152,7 @@ class TestSendChatMessageUsecase:
         uow.chat_messages.add.assert_not_called()
         uow.commit.assert_not_called()
         push_service.send_message_received_notification.assert_not_called()
+        ml_service.send_event.assert_not_called()
 
     async def test_rejects_banned_sender(self) -> None:
         sender = make_user()
@@ -143,10 +164,13 @@ class TestSendChatMessageUsecase:
         push_service = AsyncMock(spec=PushNotificationService)
         push_service.send_match_notification = AsyncMock()
         push_service.send_message_received_notification = AsyncMock()
+        ml_service = AsyncMock(spec=MLService)
+        ml_service.send_event = AsyncMock()
 
         usecase = SendChatMessageUsecase(
             uow=uow,
             report_safety=ReportSafetyService(),
+            ml_service=ml_service,
             push_notification_service=push_service,
             restriction_threshold=5,
             restriction_window_minutes=10,
@@ -165,3 +189,4 @@ class TestSendChatMessageUsecase:
         uow.chat_messages.add.assert_not_called()
         uow.commit.assert_not_called()
         push_service.send_message_received_notification.assert_not_called()
+        ml_service.send_event.assert_not_called()

@@ -11,6 +11,7 @@ from src.application.commands.interaction.like_user.dto import LikeUserInput
 from src.application.commands.interaction.like_user.handler import LikeUserUsecase
 from src.application.commands.interaction.unblock_user.dto import UnblockUserInput
 from src.application.commands.interaction.unblock_user.handler import UnblockUserUsecase
+from src.application.interfaces.ml_service import EventType, MLService
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.domain.chat.entities.chat import Chat
 from src.domain.chat.enums import ChatStatus
@@ -36,42 +37,54 @@ class TestInteractionUsecases:
         push_service = AsyncMock(spec=PushNotificationService)
         push_service.send_match_notification = AsyncMock()
         push_service.send_message_received_notification = AsyncMock()
+        ml_service = AsyncMock(spec=MLService)
+        ml_service.send_event = AsyncMock()
         return {
             "uow": uow,
             "interaction_policy": InteractionPolicyService(),
             "report_safety": ReportSafetyService(),
             "like_action_service": LikeActionService(),
+            "ml_service": ml_service,
             "push_notification_service": push_service,
             "restriction_threshold": 5,
             "restriction_window_minutes": 10,
         }
 
     def _make_base_kwargs(self, uow) -> dict:
+        ml_service = AsyncMock(spec=MLService)
+        ml_service.send_event = AsyncMock()
         return {
             "uow": uow,
             "interaction_policy": InteractionPolicyService(),
             "report_safety": ReportSafetyService(),
             "dislike_action_service": DislikeActionService(),
+            "ml_service": ml_service,
             "restriction_threshold": 5,
             "restriction_window_minutes": 10,
         }
 
     def _make_block_kwargs(self, uow) -> dict:
+        ml_service = AsyncMock(spec=MLService)
+        ml_service.send_event = AsyncMock()
         return {
             "uow": uow,
             "interaction_policy": InteractionPolicyService(),
             "report_safety": ReportSafetyService(),
             "block_action_service": BlockActionService(),
+            "ml_service": ml_service,
             "restriction_threshold": 5,
             "restriction_window_minutes": 10,
         }
 
     def _make_unblock_kwargs(self, uow) -> dict:
+        ml_service = AsyncMock(spec=MLService)
+        ml_service.send_event = AsyncMock()
         return {
             "uow": uow,
             "interaction_policy": InteractionPolicyService(),
             "report_safety": ReportSafetyService(),
             "unblock_action_service": UnblockActionService(),
+            "ml_service": ml_service,
             "restriction_threshold": 5,
             "restriction_window_minutes": 10,
         }
@@ -100,6 +113,11 @@ class TestInteractionUsecases:
         assert isinstance(uow.matches.add.call_args[0][0], Match)
         assert isinstance(uow.chats.add.call_args[0][0], Chat)
         usecase._push_notification_service.send_match_notification.assert_awaited()
+        usecase._ml_service.send_event.assert_awaited_once_with(
+            EventType.LIKE,
+            actor.in_bank_id,
+            target.in_bank_id,
+        )
 
     async def test_like_is_idempotent_for_same_action(self) -> None:
         actor = make_user()
@@ -119,6 +137,7 @@ class TestInteractionUsecases:
         uow.user_actions.upsert.assert_not_called()
         uow.commit.assert_not_called()
         usecase._push_notification_service.send_match_notification.assert_not_called()
+        usecase._ml_service.send_event.assert_not_called()
 
     async def test_dislike_updates_action(self) -> None:
         actor = make_user()
@@ -137,6 +156,11 @@ class TestInteractionUsecases:
         uow.user_actions.upsert.assert_called_once()
         saved_action = uow.user_actions.upsert.call_args[0][0]
         assert saved_action.action_type == UserActionType.DISLIKE
+        usecase._ml_service.send_event.assert_awaited_once_with(
+            EventType.DISLIKE,
+            actor.in_bank_id,
+            target.in_bank_id,
+        )
 
     async def test_block_closes_existing_chat(self) -> None:
         actor = make_user()
@@ -154,6 +178,11 @@ class TestInteractionUsecases:
 
         assert existing_chat.status == ChatStatus.BLOCKED
         uow.chats.update.assert_called_once_with(existing_chat)
+        usecase._ml_service.send_event.assert_awaited_once_with(
+            EventType.BLOCK,
+            actor.in_bank_id,
+            target.in_bank_id,
+        )
 
     async def test_unblock_removes_block_and_reopens_chat(self) -> None:
         actor = make_user()
@@ -177,6 +206,11 @@ class TestInteractionUsecases:
         assert existing_chat.blocked_by_user_id is None
         uow.chats.update.assert_called_once_with(existing_chat)
         uow.commit.assert_called_once()
+        usecase._ml_service.send_event.assert_awaited_once_with(
+            EventType.UNBLOCK,
+            actor.in_bank_id,
+            target.in_bank_id,
+        )
 
     async def test_like_rejects_target_that_was_not_seen_in_feed(self) -> None:
         actor = make_user()

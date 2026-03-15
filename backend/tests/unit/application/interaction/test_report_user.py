@@ -4,6 +4,7 @@ import pytest
 
 from src.application.commands.interaction.report_user.dto import ReportUserInput
 from src.application.commands.interaction.report_user.handler import ReportUserUsecase
+from src.application.interfaces.ml_service import EventType, MLService
 from src.domain.interaction.exceptions import InvalidInteractionError, UserInteractionRestrictedError
 from src.domain.interaction.enums import ReportReason, UserActionType
 from src.domain.interaction.services import InteractionPolicyService, ReportSafetyService
@@ -19,9 +20,12 @@ class TestReportUserUsecase:
         uow = mock_uow()
         uow.users.get_by_id = AsyncMock(side_effect=[reporter, target])
         uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {target.in_bank_id}
+        ml_service = AsyncMock(spec=MLService)
+        ml_service.send_event = AsyncMock()
 
         usecase = ReportUserUsecase(
             uow=uow,
+            ml_service=ml_service,
             interaction_policy=InteractionPolicyService(),
             report_safety=ReportSafetyService(),
             restriction_threshold=5,
@@ -43,12 +47,20 @@ class TestReportUserUsecase:
         saved_action = uow.user_actions.upsert.call_args[0][0]
         assert saved_action.action_type == UserActionType.BLOCK
         uow.commit.assert_called_once()
+        ml_service.send_event.assert_awaited_once_with(
+            EventType.REPORT,
+            reporter.in_bank_id,
+            target.in_bank_id,
+        )
 
     async def test_rejects_self_report(self) -> None:
         reporter = make_user()
         uow = mock_uow()
+        ml_service = AsyncMock(spec=MLService)
+        ml_service.send_event = AsyncMock()
         usecase = ReportUserUsecase(
             uow=uow,
+            ml_service=ml_service,
             interaction_policy=InteractionPolicyService(),
             report_safety=ReportSafetyService(),
             restriction_threshold=5,
@@ -66,6 +78,7 @@ class TestReportUserUsecase:
             )
 
         uow.user_reports.add.assert_not_called()
+        ml_service.send_event.assert_not_called()
 
     async def test_rejects_restricted_reporter(self) -> None:
         reporter = make_user()
@@ -74,9 +87,12 @@ class TestReportUserUsecase:
         uow.users.get_by_id = AsyncMock(side_effect=[reporter, target])
         uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {target.in_bank_id}
         uow.user_reports.count_distinct_reporters_for_target_since.return_value = 5
+        ml_service = AsyncMock(spec=MLService)
+        ml_service.send_event = AsyncMock()
 
         usecase = ReportUserUsecase(
             uow=uow,
+            ml_service=ml_service,
             interaction_policy=InteractionPolicyService(),
             report_safety=ReportSafetyService(),
             restriction_threshold=5,
@@ -95,6 +111,7 @@ class TestReportUserUsecase:
 
         uow.user_reports.add.assert_not_called()
         uow.user_actions.upsert.assert_not_called()
+        ml_service.send_event.assert_not_called()
 
     async def test_rejects_report_for_unseen_target(self) -> None:
         reporter = make_user()
@@ -102,9 +119,12 @@ class TestReportUserUsecase:
         uow = mock_uow()
         uow.users.get_by_id = AsyncMock(side_effect=[reporter, target])
         uow.viewed_profiles.get_viewed_in_bank_ids.return_value = set()
+        ml_service = AsyncMock(spec=MLService)
+        ml_service.send_event = AsyncMock()
 
         usecase = ReportUserUsecase(
             uow=uow,
+            ml_service=ml_service,
             interaction_policy=InteractionPolicyService(),
             report_safety=ReportSafetyService(),
             restriction_threshold=5,
@@ -123,3 +143,4 @@ class TestReportUserUsecase:
 
         uow.user_reports.add.assert_not_called()
         uow.user_actions.upsert.assert_not_called()
+        ml_service.send_event.assert_not_called()

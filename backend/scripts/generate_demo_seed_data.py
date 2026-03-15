@@ -234,7 +234,7 @@ def parse_args() -> argparse.Namespace:
 
 
 async def collect_in_bank_ids(count: int) -> list[str]:
-    settings = Settings()
+    settings = Settings() # pyright: ignore[reportCallIssue]
     engine = create_async_engine(settings.database_url.get_secret_value())
     try:
         async with engine.connect() as connection:
