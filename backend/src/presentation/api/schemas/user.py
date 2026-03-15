@@ -13,6 +13,7 @@ class UserCreateSchema(BaseModel):
     city: str
     email: EmailStr
     in_bank_id: str
+    public_key: str = Field(..., min_length=1)
     description: str | None = None
     photo_file_keys: list[str] | None = None
     password: str = Field(..., min_length=8)
@@ -37,6 +38,7 @@ class UserReadSchema(BaseModel):
     first_name: str
     second_name: str
     email: EmailStr
+    public_key: str
     description: str | None = None
     photo_file_keys: list[str] | None = None
     ready_to_give: bool = False
@@ -44,6 +46,10 @@ class UserReadSchema(BaseModel):
 class UserUpdateProfileSchema(BaseModel):
     description: str | None = None
     photo_file_keys: list[str] | None = None
+
+
+class AndroidPushTokenSchema(BaseModel):
+    token: str | None = Field(default=None, min_length=1)
 
 
 class TokenReadSchema(BaseModel):

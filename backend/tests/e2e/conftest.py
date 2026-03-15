@@ -2,6 +2,7 @@ import asyncio
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from uuid import UUID
 
 import pytest
 from dishka import Provider, Scope, make_async_container, provide
@@ -12,13 +13,29 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from src.application.interfaces.push_notification_service import PushNotificationService
 from src.domain.common.exceptions import BaseDomainError
 from src.domain.recommendation.interfaces.ml_service import MLRecommendation, MLRecommendationResult, MLService
 from src.domain.user.entities.transaction import Transaction
 from src.domain.user.entities.user import User
+
+os.environ.setdefault("POSTGRES_HOST", "localhost")
+os.environ.setdefault("POSTGRES_PORT", "5433")
+os.environ.setdefault("POSTGRES_USER", "postgres")
+os.environ.setdefault("POSTGRES_PASSWORD", "postgres")
+os.environ.setdefault("POSTGRES_DB", "postgres")
+os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("MINIO_ROOT_USER", "minioadmin")
+os.environ.setdefault("MINIO_ROOT_PASSWORD", "minioadmin")
+os.environ.setdefault("MINIO_BUCKET", "files")
+os.environ.setdefault("MINIO_HOST", "http://localhost:9000")
+os.environ.setdefault("HOST_NAME", "http://localhost:8080")
+os.environ.setdefault("ML_SERVICE_URL", "http://mocked-ml.local")
+
 from src.infrastructure.config.settings import Settings
 from src.infrastructure.di.providers import (
     AuthUseCaseProvider,
+    ChatUseCaseProvider,
     InteractionUseCaseProvider,
     PasswordHasherProvider,
     PostgresProvider,
@@ -63,6 +80,33 @@ class MockMLService(MLService):
         )
 
 
+@dataclass
+class ChatCreatedPushCall:
+    recipient_user_id: str
+    matched_user_id: str
+    chat_id: str
+
+
+class MockPushNotificationService(PushNotificationService):
+    def __init__(self) -> None:
+        self.chat_created_calls: list[ChatCreatedPushCall] = []
+
+    async def send_chat_created_notification(
+        self,
+        *,
+        recipient: User,
+        matched_user: User,
+        chat_id: UUID,
+    ) -> None:
+        self.chat_created_calls.append(
+            ChatCreatedPushCall(
+                recipient_user_id=str(recipient.id.value),
+                matched_user_id=str(matched_user.id.value),
+                chat_id=str(chat_id),
+            )
+        )
+
+
 class TestConfigProvider(Provider):
     scope = Scope.APP
 
@@ -87,23 +131,27 @@ class TestMLProvider(Provider):
         return self._ml_service
 
 
+class TestNotificationProvider(Provider):
+    scope = Scope.APP
+
+    def __init__(self, push_service: MockPushNotificationService) -> None:
+        super().__init__()
+        self._push_service = push_service
+
+    @provide
+    def get_push_notification_service(self) -> PushNotificationService:
+        return self._push_service
+
+
 def _make_settings() -> Settings:
-    os.environ.setdefault("POSTGRES_HOST", "localhost")
-    os.environ.setdefault("POSTGRES_PORT", "5433")
-    os.environ.setdefault("POSTGRES_USER", "postgres")
-    os.environ.setdefault("POSTGRES_PASSWORD", "postgres")
-    os.environ.setdefault("POSTGRES_DB", "postgres")
-    os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-    os.environ.setdefault("MINIO_ROOT_USER", "minioadmin")
-    os.environ.setdefault("MINIO_ROOT_PASSWORD", "minioadmin")
-    os.environ.setdefault("MINIO_BUCKET", "files")
-    os.environ.setdefault("MINIO_HOST", "http://localhost:9000")
-    os.environ.setdefault("HOST_NAME", "http://localhost:8080")
-    os.environ.setdefault("ML_SERVICE_URL", "http://mocked-ml.local")
     return Settings()
 
 
-def _create_test_app(settings: Settings, ml_service: MockMLService) -> tuple[FastAPI, object]:
+def _create_test_app(
+    settings: Settings,
+    ml_service: MockMLService,
+    push_service: MockPushNotificationService,
+) -> tuple[FastAPI, object]:
     app = FastAPI(root_path="/api", debug=True)
     app.add_exception_handler(BaseError, base_error_handler)  # pyright: ignore[reportArgumentType]
     app.add_exception_handler(BaseDomainError, domain_error_handler)  # pyright: ignore[reportArgumentType]
@@ -113,6 +161,7 @@ def _create_test_app(settings: Settings, ml_service: MockMLService) -> tuple[Fas
     container = make_async_container(
         TestConfigProvider(settings),
         AuthUseCaseProvider(),
+        ChatUseCaseProvider(),
         InteractionUseCaseProvider(),
         PasswordHasherProvider(),
         PostgresProvider(),
@@ -120,6 +169,7 @@ def _create_test_app(settings: Settings, ml_service: MockMLService) -> tuple[Fas
         RecommendationUseCaseProvider(),
         S3Provider(),
         TestMLProvider(ml_service),
+        TestNotificationProvider(push_service),
         TokenServiceProvider(),
         TransactionIntegrationProvider(),
         UnitOfWorkProvider(),
@@ -145,7 +195,16 @@ async def _schema_exists(settings: Settings) -> bool:
                 SELECT table_name
                 FROM information_schema.tables
                 WHERE table_schema = 'public'
-                  AND table_name IN ('users', 'refresh_tokens', 'viewed_profiles', 'user_actions', 'user_reports')
+                  AND table_name IN (
+                    'users',
+                    'refresh_tokens',
+                    'viewed_profiles',
+                    'user_actions',
+                    'user_reports',
+                    'matches',
+                    'chats',
+                    'chat_messages'
+                  )
                 """
             )
         )
@@ -157,6 +216,9 @@ async def _schema_exists(settings: Settings) -> bool:
         "viewed_profiles",
         "user_actions",
         "user_reports",
+        "matches",
+        "chats",
+        "chat_messages",
     }
 
 
@@ -167,6 +229,9 @@ async def _reset_db(settings: Settings) -> None:
             text(
                 """
                 TRUNCATE TABLE
+                    chat_messages,
+                    chats,
+                    matches,
                     user_reports,
                     user_actions,
                     viewed_profiles,
@@ -193,9 +258,18 @@ def mock_ml_service() -> MockMLService:
 
 
 @pytest.fixture
-def client(test_settings: Settings, mock_ml_service: MockMLService) -> TestClient:
+def mock_push_service() -> MockPushNotificationService:
+    return MockPushNotificationService()
+
+
+@pytest.fixture
+def client(
+    test_settings: Settings,
+    mock_ml_service: MockMLService,
+    mock_push_service: MockPushNotificationService,
+) -> TestClient:
     asyncio.run(_reset_db(test_settings))
-    app, container = _create_test_app(test_settings, mock_ml_service)
+    app, container = _create_test_app(test_settings, mock_ml_service, mock_push_service)
 
     with TestClient(app) as test_client:
         yield test_client

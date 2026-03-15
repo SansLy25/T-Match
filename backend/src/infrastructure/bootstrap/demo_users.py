@@ -114,8 +114,10 @@ class DemoUsersSeeder:
                 city=record.city,
                 in_bank_id=record.in_bank_id,
                 email=record.email,
+                public_key=f"seed-public-key-{record.in_bank_id}",
                 description=record.description,
                 photo_file_keys=[avatars_by_id[record.avatar_id].key],
+                android_push_token=None,
                 hashed_password=password_hash,
             )
             for record in user_records

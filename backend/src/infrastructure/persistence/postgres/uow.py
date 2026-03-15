@@ -12,7 +12,10 @@ from src.domain.user.exceptions import (
     UserEmailAlreadyExistsError,
     UserNameAlreadyExistsError,
 )
+from src.infrastructure.persistence.postgres.repositories.chat import SqlAlchemyChatRepository
+from src.infrastructure.persistence.postgres.repositories.chat_message import SqlAlchemyChatMessageRepository
 from src.infrastructure.persistence.postgres.repositories.refresh_token import SqlAlchemyRefreshTokenRepository
+from src.infrastructure.persistence.postgres.repositories.match import SqlAlchemyMatchRepository
 from src.infrastructure.persistence.postgres.repositories.user import SqlAlchemyUserRepository
 from src.infrastructure.persistence.postgres.repositories.user_action import SqlAlchemyUserActionRepository
 from src.infrastructure.persistence.postgres.repositories.user_report import SqlAlchemyUserReportRepository
@@ -68,6 +71,9 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
         self.viewed_profiles = SqlAlchemyViewedProfileRepository(self._session)
         self.user_actions = SqlAlchemyUserActionRepository(self._session)
         self.user_reports = SqlAlchemyUserReportRepository(self._session)
+        self.matches = SqlAlchemyMatchRepository(self._session)
+        self.chats = SqlAlchemyChatRepository(self._session)
+        self.chat_messages = SqlAlchemyChatMessageRepository(self._session)
         return self
 
     @override

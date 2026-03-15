@@ -1,3 +1,4 @@
+from src.domain.chat.exceptions import ChatAccessDeniedError, ChatNotFoundError
 from datetime import UTC, datetime
 from typing import Any
 
@@ -48,12 +49,18 @@ async def domain_error_handler(request: Request, exc: BaseDomainError) -> JSONRe
     if isinstance(exc, UserNotFoundError):
         status_code = status.HTTP_404_NOT_FOUND
         code = ErrorCode.NOT_FOUND
+    elif isinstance(exc, ChatNotFoundError):
+        status_code = status.HTTP_404_NOT_FOUND
+        code = ErrorCode.NOT_FOUND
     elif isinstance(exc, AlreadyExistsError):
         status_code = status.HTTP_409_CONFLICT
         code = ErrorCode.CONFLICT
     elif isinstance(exc, (InvalidCredentialsError, InvalidRefreshTokenError)):
         status_code = status.HTTP_401_UNAUTHORIZED
         code = ErrorCode.UNAUTHORIZED
+    elif isinstance(exc, ChatAccessDeniedError):
+        status_code = status.HTTP_403_FORBIDDEN
+        code = ErrorCode.FORBIDDEN
     elif isinstance(exc, UserInteractionRestrictedError):
         status_code = status.HTTP_403_FORBIDDEN
         code = ErrorCode.FORBIDDEN

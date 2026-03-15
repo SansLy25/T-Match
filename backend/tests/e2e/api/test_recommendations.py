@@ -18,6 +18,7 @@ def _register_user(client, *, email: str, first_name: str, second_name: str, gen
             "city": "Moscow",
             "email": email,
             "in_bank_id": in_bank_id,
+            "public_key": f"pk-{first_name.lower()}",
             "description": f"{first_name} bio",
             "photo_file_keys": [f"{first_name.lower()}-photo"],
             "password": "Password123!",

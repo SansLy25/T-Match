@@ -1,5 +1,6 @@
 from dishka import Provider, Scope, provide
 
+from src.application.interfaces.push_notification_service import PushNotificationService
 from src.application.commands.interaction.record_action.handler import RecordUserActionUsecase
 from src.application.commands.interaction.report_user.handler import ReportUserUsecase
 from src.domain.interaction.services import InteractionPolicyService, ReportSafetyService
@@ -24,12 +25,14 @@ class InteractionUseCaseProvider(Provider):
         uow: SqlAlchemyUnitOfWork,
         interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
+        push_notification_service: PushNotificationService,
         settings: Settings,
     ) -> RecordUserActionUsecase:
         return RecordUserActionUsecase(
             uow=uow,
             interaction_policy=interaction_policy,
             report_safety=report_safety,
+            push_notification_service=push_notification_service,
             restriction_threshold=settings.REPORT_RESTRICTION_THRESHOLD,
             restriction_window_minutes=settings.REPORT_RESTRICTION_WINDOW_MINUTES,
         )

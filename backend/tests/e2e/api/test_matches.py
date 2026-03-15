@@ -1,0 +1,126 @@
+from uuid import uuid4
+
+
+def _register_user(client, *, email: str, first_name: str, second_name: str, gender: str, in_bank_id: str) -> dict:
+    response = client.post(
+        "/api/v1/users/auth/register",
+        json={
+            "first_name": first_name,
+            "second_name": second_name,
+            "gender": gender,
+            "age": 28,
+            "city": "Moscow",
+            "email": email,
+            "in_bank_id": in_bank_id,
+            "public_key": f"pk-{first_name.lower()}",
+            "description": f"{first_name} bio",
+            "photo_file_keys": [f"{first_name.lower()}-photo"],
+            "password": "Password123!",
+        },
+    )
+    assert response.status_code == 201
+    return response.json()
+
+
+def _login(client, *, email: str) -> str:
+    response = client.post(
+        "/api/v1/users/auth/login",
+        json={"email": email, "password": "Password123!"},
+    )
+    assert response.status_code == 200
+    return response.json()["access_token"]
+
+
+def _auth_headers(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_mutual_like_creates_match_and_creates_chat(client, mock_ml_service, mock_push_service) -> None:
+    mock_ml_service.available = False
+
+    suffix = uuid4().hex[:8]
+    first_email = f"anna.{suffix}@example.com"
+    second_email = f"oleg.{suffix}@example.com"
+
+    first_user = _register_user(
+        client,
+        email=first_email,
+        first_name="Anna",
+        second_name=f"Demo-{suffix}",
+        gender="FEMALE",
+        in_bank_id=f"FEMALE-{suffix}",
+    )
+    second_user = _register_user(
+        client,
+        email=second_email,
+        first_name="Oleg",
+        second_name=f"Demo-{suffix}",
+        gender="MALE",
+        in_bank_id=f"MALE-{suffix}",
+    )
+
+    first_token = _login(client, email=first_email)
+    second_token = _login(client, email=second_email)
+
+    for token, push_token in ((first_token, "fcm-anna"), (second_token, "fcm-oleg")):
+        response = client.patch(
+            "/api/v1/users/profile/android-push-token",
+            headers=_auth_headers(token),
+            json={"token": push_token},
+        )
+        assert response.status_code == 204
+
+    first_feed = client.get("/api/v1/recommendations", headers=_auth_headers(first_token))
+    second_feed = client.get("/api/v1/recommendations", headers=_auth_headers(second_token))
+    assert first_feed.status_code == 200
+    assert second_feed.status_code == 200
+
+    first_like = client.post(
+        "/api/v1/interactions/actions",
+        headers=_auth_headers(first_token),
+        json={
+            "target_user_id": second_user["user"]["id"],
+            "action": "LIKE",
+        },
+    )
+    assert first_like.status_code == 200
+    assert first_like.json() == {
+        "is_match": False,
+        "match_id": None,
+        "matched_user_id": None,
+        "chat_id": None,
+    }
+
+    second_like = client.post(
+        "/api/v1/interactions/actions",
+        headers=_auth_headers(second_token),
+        json={
+            "target_user_id": first_user["user"]["id"],
+            "action": "LIKE",
+        },
+    )
+    assert second_like.status_code == 200
+    assert second_like.json()["is_match"] is True
+    assert second_like.json()["matched_user_id"] == first_user["user"]["id"]
+    assert second_like.json()["chat_id"] is not None
+    chat_id = second_like.json()["chat_id"]
+
+    first_matches = client.get("/api/v1/interactions/matches", headers=_auth_headers(first_token))
+    second_matches = client.get("/api/v1/interactions/matches", headers=_auth_headers(second_token))
+    assert first_matches.status_code == 200
+    assert second_matches.status_code == 200
+    assert [item["first_name"] for item in first_matches.json()] == ["Oleg"]
+    assert [item["first_name"] for item in second_matches.json()] == ["Anna"]
+
+    assert len(mock_push_service.chat_created_calls) == 2
+    assert {call.recipient_user_id for call in mock_push_service.chat_created_calls} == {
+        first_user["user"]["id"],
+        second_user["user"]["id"],
+    }
+    assert {call.chat_id for call in mock_push_service.chat_created_calls} == {chat_id}
+
+    first_chat = client.get(f"/api/v1/chats/{chat_id}", headers=_auth_headers(first_token))
+    assert first_chat.status_code == 200
+    assert first_chat.json()["status"] == "OPEN"
+    assert first_chat.json()["counterpart"]["public_key"] == "pk-oleg"
+    assert first_chat.json()["messages"] == []

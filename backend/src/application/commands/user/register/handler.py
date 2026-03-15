@@ -8,6 +8,8 @@ from src.application.interfaces.uow import UnitOfWork
 from src.domain.recommendation.interfaces.ml_service import MLService
 from src.domain.user.entities.refresh_token import RefreshToken
 from src.domain.user.entities.user import User
+from src.domain.user.value_objects.user_id import UserId
+from uuid6 import uuid7
 
 
 class RegisterUserUsecase:
@@ -32,9 +34,6 @@ class RegisterUserUsecase:
     async def execute(self, dto: RegisterUserInput) -> RegisterUserOutput:
         hashed_password = self._password_hasher.hash(dto.password)
 
-        from uuid6 import uuid7
-        from src.domain.user.value_objects.user_id import UserId
-        
         user = User(
             id=UserId(uuid7()),
             first_name=dto.first_name,
@@ -44,8 +43,10 @@ class RegisterUserUsecase:
             gender=dto.gender,
             in_bank_id=dto.in_bank_id,
             email=dto.email,
+            public_key=dto.public_key,
             description=dto.description,
             photo_file_keys=dto.photo_file_keys,
+            android_push_token=None,
             hashed_password=hashed_password,
         )
 
@@ -83,6 +84,7 @@ class RegisterUserUsecase:
             first_name=user.first_name,
             second_name=user.second_name,
             email=user.email,
+            public_key=user.public_key,
             description=user.description,
             photo_file_keys=user.photo_file_keys,
         )

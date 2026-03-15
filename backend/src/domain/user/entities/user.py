@@ -22,12 +22,16 @@ class User(BaseEntity):
     city: str
     in_bank_id: str
     email: str
+    public_key: str
     description: str | None
     photo_file_keys: list[str] | None
+    android_push_token: str | None
     hashed_password: "HashedString"
 
     def __post_init__(self) -> None:
         self._validate_and_normalize_email()
+        if not self.public_key.strip():
+            raise InvalidUserDataError("Public key cannot be empty")
         if not (14 < self.age < 100):
             raise InvalidUserDataError("Age must be between 14 and 100")
 
@@ -63,4 +67,8 @@ class User(BaseEntity):
         if photo_file_keys is not None:
             self.photo_file_keys = photo_file_keys
 
+        self._touch()
+
+    def update_android_push_token(self, android_push_token: str | None) -> None:
+        self.android_push_token = android_push_token
         self._touch()

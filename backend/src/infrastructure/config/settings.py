@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     ML_REQUEST_TIMEOUT_SECONDS: float = 5.0
     ML_PHOTO_BASE_URL: str = "https://files.local"
 
+    FIREBASE_CREDENTIALS_PATH: str | None = None
+    FIREBASE_ANDROID_CHANNEL_ID: str = "matches"
+
     RECOMMENDATIONS_FEED_SIZE: int = 15
     RECOMMENDATIONS_ML_TOP_K: int = 15
     REPORT_RESTRICTION_THRESHOLD: int = 5
