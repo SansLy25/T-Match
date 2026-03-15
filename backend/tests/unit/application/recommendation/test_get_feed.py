@@ -218,7 +218,7 @@ class TestGetFeedUsecase:
 
         assert len(result.candidates) == 15
 
-    async def test_falls_back_to_all_other_users_when_ml_is_unavailable(self) -> None:
+    async def test_fallback_returns_only_opposite_gender_candidates_when_ml_is_unavailable(self) -> None:
         current_user = make_user(gender=Gender.MALE, in_bank_id="M001")
         first_candidate = make_user(first_name="Anna", gender=Gender.FEMALE, in_bank_id="F001")
         second_candidate = make_user(first_name="Oleg", gender=Gender.MALE, in_bank_id="M002")
@@ -246,7 +246,7 @@ class TestGetFeedUsecase:
         result = await usecase.execute(GetFeedInput(user_id=current_user.id.value))
 
         assert result.ml_used is False
-        assert [candidate.first_name for candidate in result.candidates] == ["Anna", "Oleg"]
+        assert [candidate.first_name for candidate in result.candidates] == ["Anna"]
         assert all(candidate.explanation == [] for candidate in result.candidates)
 
     async def test_excludes_users_with_existing_actions_or_blocks(self) -> None:

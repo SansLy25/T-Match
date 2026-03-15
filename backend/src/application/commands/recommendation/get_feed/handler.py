@@ -10,7 +10,6 @@ from src.application.interfaces.uow import UnitOfWork
 from src.domain.interaction.enums import UserActionType
 from src.domain.interaction.services import ReportSafetyService
 from src.domain.recommendation.entities.viewed_profile import ViewedProfile
-from src.domain.user.entities.user import User
 from src.domain.user.enums import Gender
 from src.domain.user.value_objects.user_id import UserId
 
@@ -41,6 +40,7 @@ class GetFeedUsecase:
             current_user = await uow.users.get_by_id(user_id)
             if current_user is None:
                 return GetFeedOutput(candidates=[], ml_used=False)
+            opposite_gender = Gender.FEMALE if current_user.gender == Gender.MALE else Gender.MALE
 
             await self._report_safety.ensure_user_is_not_banned_by_reports(
                 user_reports=uow.user_reports,
@@ -57,10 +57,9 @@ class GetFeedUsecase:
             viewed_bank_ids = await uow.viewed_profiles.get_viewed_in_bank_ids(user_id)
             excluded_ids = await self._get_excluded_ids(uow=uow, user_id=user_id)
             chosen_candidates_with_bank_ids: list[tuple[RecommendedUserOutput, str]]
-
             if ml_result.used:
                 chosen_candidates_with_bank_ids = await self._build_ml_candidates(
-                    current_user=current_user,
+                    opposite_gender=opposite_gender,
                     viewed_bank_ids=viewed_bank_ids,
                     excluded_ids=excluded_ids,
                     ml_recommendations=ml_result.recommendations,
@@ -68,6 +67,7 @@ class GetFeedUsecase:
                 )
             else:
                 chosen_candidates_with_bank_ids = await self._build_fallback_candidates(
+                    opposite_gender=opposite_gender,
                     current_user_id=user_id,
                     viewed_bank_ids=viewed_bank_ids,
                     excluded_ids=excluded_ids,
@@ -92,7 +92,7 @@ class GetFeedUsecase:
     async def _build_ml_candidates(
         self,
         *,
-        current_user: User,
+        opposite_gender: Gender,
         viewed_bank_ids: set[str],
         excluded_ids: set[UUID],
         ml_recommendations: list[MLRecommendation],
@@ -113,7 +113,6 @@ class GetFeedUsecase:
             candidate_user.in_bank_id: candidate_user
             for candidate_user in candidate_users
         }
-        opposite_gender = Gender.FEMALE if current_user.gender == Gender.MALE else Gender.MALE
         restricted_ids = await self._get_restricted_candidate_ids(
             uow=uow,
             user_ids=[user.id.value for user in candidate_users],
@@ -143,6 +142,7 @@ class GetFeedUsecase:
     async def _build_fallback_candidates(
         self,
         *,
+        opposite_gender: Gender,
         current_user_id: UserId,
         viewed_bank_ids: set[str],
         excluded_ids: set[UUID],
@@ -171,7 +171,9 @@ class GetFeedUsecase:
                 user.in_bank_id,
             )
             for user in fallback_users
-            if user.id.value not in excluded_ids and user.id.value not in restricted_ids
+            if user.gender == opposite_gender
+            and user.id.value not in excluded_ids
+            and user.id.value not in restricted_ids
         ][: self._feed_size]
 
     async def _get_excluded_ids(self, *, uow: UnitOfWork, user_id: UserId) -> set[UUID]:

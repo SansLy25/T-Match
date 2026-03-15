@@ -181,7 +181,7 @@ def test_recommendations_filter_same_gender_even_when_ml_returns_them(client, mo
     }
 
 
-def test_recommendations_fallback_to_all_users_when_ml_is_unavailable(client, mock_ml_service) -> None:
+def test_recommendations_fallback_returns_only_opposite_gender_when_ml_is_unavailable(client, mock_ml_service) -> None:
     suffix = uuid4().hex[:8]
     current_email = f"current.{suffix}@example.com"
     first_other_email = f"first.{suffix}@example.com"
@@ -220,5 +220,5 @@ def test_recommendations_fallback_to_all_users_when_ml_is_unavailable(client, mo
     response_payload = response.json()
 
     assert response_payload["ml_used"] is False
-    assert [candidate["first_name"] for candidate in response_payload["candidates"]] == ["Oleg", "Anna"]
+    assert [candidate["first_name"] for candidate in response_payload["candidates"]] == ["Anna"]
     assert all(candidate["explanation"] == [] for candidate in response_payload["candidates"])
