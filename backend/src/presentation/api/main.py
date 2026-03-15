@@ -1,3 +1,4 @@
+import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -17,6 +18,12 @@ from src.presentation.api.error_handlers import (
 )
 from src.presentation.api.exceptions import BaseError
 from src.presentation.api.routes.v1 import v1_router
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+    force=True,
+)
 
 
 def create_app(container: AsyncContainer) -> FastAPI:

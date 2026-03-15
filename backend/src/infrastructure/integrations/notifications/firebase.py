@@ -12,6 +12,7 @@ from src.application.interfaces.push_notification_service import PushNotificatio
 from src.domain.user.entities.user import User
 
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 
 class FirebasePushNotificationService(PushNotificationService):
@@ -21,6 +22,7 @@ class FirebasePushNotificationService(PushNotificationService):
         credentials_path: str,
     ) -> None:
         self._app = self._get_or_create_app(credentials_path)
+        logger.info("Firebase push service initialized with credentials_path=%s", credentials_path)
 
     @override
     async def send_like_notification(
@@ -30,6 +32,10 @@ class FirebasePushNotificationService(PushNotificationService):
         liked_by_user: User,
     ) -> None:
         if not recipient.android_push_token:
+            logger.info(
+                "Skipping Firebase like notification: recipient_user_id=%s has no android_push_token",
+                recipient.id.value,
+            )
             return
 
         message = messaging.Message(
@@ -46,7 +52,13 @@ class FirebasePushNotificationService(PushNotificationService):
             android=messaging.AndroidConfig(priority="high"),
         )
         try:
-            messaging.send(message, app=self._app)
+            message_id = messaging.send(message, app=self._app)
+            logger.info(
+                "Firebase like notification sent: message_id=%s recipient_user_id=%s liked_by_user_id=%s",
+                message_id,
+                recipient.id.value,
+                liked_by_user.id.value,
+            )
         except Exception:
             logger.exception("Failed to send Firebase like notification to user_id=%s", recipient.id.value)
 
@@ -59,6 +71,10 @@ class FirebasePushNotificationService(PushNotificationService):
         chat_id: UUID,
     ) -> None:
         if not recipient.android_push_token:
+            logger.info(
+                "Skipping Firebase match notification: recipient_user_id=%s has no android_push_token",
+                recipient.id.value,
+            )
             return
 
         message = messaging.Message(
@@ -76,7 +92,14 @@ class FirebasePushNotificationService(PushNotificationService):
             android=messaging.AndroidConfig(priority="high"),
         )
         try:
-            messaging.send(message, app=self._app)
+            message_id = messaging.send(message, app=self._app)
+            logger.info(
+                "Firebase match notification sent: message_id=%s recipient_user_id=%s matched_user_id=%s chat_id=%s",
+                message_id,
+                recipient.id.value,
+                matched_user.id.value,
+                chat_id,
+            )
         except Exception:
             logger.exception("Failed to send Firebase match notification to user_id=%s", recipient.id.value)
 
@@ -90,6 +113,10 @@ class FirebasePushNotificationService(PushNotificationService):
         text: str,
     ) -> None:
         if not recipient.android_push_token:
+            logger.info(
+                "Skipping Firebase message notification: recipient_user_id=%s has no android_push_token",
+                recipient.id.value,
+            )
             return
 
         preview = text if len(text) <= 120 else f"{text[:117]}..."
@@ -108,17 +135,28 @@ class FirebasePushNotificationService(PushNotificationService):
             android=messaging.AndroidConfig(priority="high"),
         )
         try:
-            messaging.send(message, app=self._app)
+            message_id = messaging.send(message, app=self._app)
+            logger.info(
+                "Firebase message notification sent: message_id=%s recipient_user_id=%s sender_user_id=%s chat_id=%s",
+                message_id,
+                recipient.id.value,
+                sender.id.value,
+                chat_id,
+            )
         except Exception:
             logger.exception("Failed to send Firebase message notification to user_id=%s", recipient.id.value)
 
     def _get_or_create_app(self, credentials_path: str) -> firebase_admin.App:
         app_name = "dating-backend"
         try:
-            return firebase_admin.get_app(app_name)
+            app = firebase_admin.get_app(app_name)
+            logger.info("Reusing existing Firebase app: app_name=%s", app_name)
+            return app
         except ValueError:
             certificate = credentials.Certificate(Path(credentials_path))
-            return firebase_admin.initialize_app(certificate, name=app_name)
+            app = firebase_admin.initialize_app(certificate, name=app_name)
+            logger.info("Created Firebase app: app_name=%s", app_name)
+            return app
 
 
 class NoOpPushNotificationService(PushNotificationService):
@@ -129,6 +167,11 @@ class NoOpPushNotificationService(PushNotificationService):
         recipient: User,
         liked_by_user: User,
     ) -> None:
+        logger.info(
+            "Skipping like notification because Firebase is disabled: recipient_user_id=%s liked_by_user_id=%s",
+            recipient.id.value,
+            liked_by_user.id.value,
+        )
         _ = (recipient, liked_by_user)
 
     @override
@@ -139,6 +182,12 @@ class NoOpPushNotificationService(PushNotificationService):
         matched_user: User,
         chat_id: UUID,
     ) -> None:
+        logger.info(
+            "Skipping match notification because Firebase is disabled: recipient_user_id=%s matched_user_id=%s chat_id=%s",
+            recipient.id.value,
+            matched_user.id.value,
+            chat_id,
+        )
         _ = (recipient, matched_user, chat_id)
 
     @override
@@ -150,4 +199,10 @@ class NoOpPushNotificationService(PushNotificationService):
         chat_id: UUID,
         text: str,
     ) -> None:
+        logger.info(
+            "Skipping message notification because Firebase is disabled: recipient_user_id=%s sender_user_id=%s chat_id=%s",
+            recipient.id.value,
+            sender.id.value,
+            chat_id,
+        )
         _ = (recipient, sender, chat_id, text)
