@@ -13,9 +13,8 @@ class NotificationProvider(Provider):
 
     @provide
     def get_push_notification_service(self, settings: Settings) -> PushNotificationService:
-        if settings.FIREBASE_CREDENTIALS_PATH:
+        if settings.firebase_credentials_path is not None:
             return FirebasePushNotificationService(
-                credentials_path=settings.FIREBASE_CREDENTIALS_PATH,
-                android_channel_id=settings.FIREBASE_ANDROID_CHANNEL_ID,
+                credentials_path=str(settings.firebase_credentials_path),
             )
         return NoOpPushNotificationService()

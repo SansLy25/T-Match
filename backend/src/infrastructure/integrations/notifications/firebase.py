@@ -19,10 +19,8 @@ class FirebasePushNotificationService(PushNotificationService):
         self,
         *,
         credentials_path: str,
-        android_channel_id: str,
     ) -> None:
         self._app = self._get_or_create_app(credentials_path)
-        self._android_channel_id = android_channel_id
 
     @override
     async def send_like_notification(
@@ -45,12 +43,7 @@ class FirebasePushNotificationService(PushNotificationService):
                 "liked_by_user_id": str(liked_by_user.id.value),
                 "liked_by_user_first_name": liked_by_user.first_name,
             },
-            android=messaging.AndroidConfig(
-                priority="high",
-                notification=messaging.AndroidNotification(
-                    channel_id=self._android_channel_id,
-                ),
-            ),
+            android=messaging.AndroidConfig(priority="high"),
         )
         try:
             messaging.send(message, app=self._app)
@@ -80,12 +73,7 @@ class FirebasePushNotificationService(PushNotificationService):
                 "matched_user_id": str(matched_user.id.value),
                 "matched_user_first_name": matched_user.first_name,
             },
-            android=messaging.AndroidConfig(
-                priority="high",
-                notification=messaging.AndroidNotification(
-                    channel_id=self._android_channel_id,
-                ),
-            ),
+            android=messaging.AndroidConfig(priority="high"),
         )
         try:
             messaging.send(message, app=self._app)
@@ -117,12 +105,7 @@ class FirebasePushNotificationService(PushNotificationService):
                 "sender_user_id": str(sender.id.value),
                 "sender_first_name": sender.first_name,
             },
-            android=messaging.AndroidConfig(
-                priority="high",
-                notification=messaging.AndroidNotification(
-                    channel_id=self._android_channel_id,
-                ),
-            ),
+            android=messaging.AndroidConfig(priority="high"),
         )
         try:
             messaging.send(message, app=self._app)

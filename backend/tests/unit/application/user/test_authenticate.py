@@ -42,6 +42,38 @@ class TestAuthenticateUsecase:
         assert result.refresh_token == "refresh_token"
         uow.users.get_by_email.assert_called_once_with(user.email)
         password_hasher.verify.assert_called_once_with("password", user.hashed_password)
+        uow.users.update.assert_not_called()
+
+    async def test_success_updates_android_push_token_when_passed(self) -> None:
+        user = make_user()
+
+        uow = mock_uow()
+        uow.users.get_by_email.return_value = user
+
+        password_hasher = MagicMock()
+        password_hasher.verify.return_value = True
+
+        token_service = MagicMock()
+        token_service.create_access_token.return_value = "access_token"
+        token_service.create_refresh_token.return_value = "refresh_token"
+
+        usecase = AuthenticateUsecase(
+            uow=uow,
+            password_hasher=password_hasher,
+            token_service=token_service,
+            access_token_expire_seconds=3600,
+            refresh_token_expire_days=30,
+        )
+        dto = AuthenticateInput(
+            email=user.email,
+            password="password",
+            android_push_token="fcm-token",
+        )
+
+        await usecase.execute(dto)
+
+        assert user.android_push_token == "fcm-token"
+        uow.users.update.assert_called_once_with(user)
 
     async def test_user_not_found(self) -> None:
         uow = mock_uow()

@@ -31,10 +31,14 @@ def _register_user(
     return response.json()
 
 
-def _login(client, *, email: str) -> str:
+def _login(client, *, email: str, android_push_token: str | None = None) -> str:
     response = client.post(
         "/api/v1/users/auth/login",
-        json={"email": email, "password": "Password123!"},
+        json={
+            "email": email,
+            "password": "Password123!",
+            "android_push_token": android_push_token,
+        },
     )
     assert response.status_code == 200
     return response.json()["access_token"]
@@ -78,7 +82,7 @@ def _setup_incoming_like(client, *, suffix: str) -> tuple[dict, dict, str, str]:
     )
     assert first_like.status_code == 200
 
-    incoming_likes = client.get("/api/v1/interactions/incoming-likes", headers=_auth_headers(second_token))
+    incoming_likes = client.get("/api/v1/interactions/incoming_likes", headers=_auth_headers(second_token))
     assert incoming_likes.status_code == 200
     assert [item["liked_by_user_id"] for item in incoming_likes.json()] == [first_user["user"]["id"]]
 
@@ -140,7 +144,7 @@ def test_mutual_like_creates_match_and_creates_chat(client, mock_ml_service, moc
     assert mock_push_service.like_calls[0].liked_by_user_id == first_user["user"]["id"]
     assert mock_push_service.match_calls == []
 
-    incoming_likes = client.get("/api/v1/interactions/incoming-likes", headers=_auth_headers(second_token))
+    incoming_likes = client.get("/api/v1/interactions/incoming_likes", headers=_auth_headers(second_token))
     assert incoming_likes.status_code == 200
     incoming_likes_payload = incoming_likes.json()
     assert incoming_likes_payload == [
@@ -174,7 +178,7 @@ def test_mutual_like_creates_match_and_creates_chat(client, mock_ml_service, moc
     assert [item["first_name"] for item in first_matches.json()] == ["Oleg"]
     assert [item["first_name"] for item in second_matches.json()] == ["Anna"]
 
-    refreshed_incoming_likes = client.get("/api/v1/interactions/incoming-likes", headers=_auth_headers(second_token))
+    refreshed_incoming_likes = client.get("/api/v1/interactions/incoming_likes", headers=_auth_headers(second_token))
     assert refreshed_incoming_likes.status_code == 200
     assert refreshed_incoming_likes.json() == []
 
@@ -251,6 +255,48 @@ def test_like_rejects_self_interaction(client, mock_ml_service) -> None:
     assert response.json()["message"] == "User cannot interact with themselves"
 
 
+def test_login_can_save_android_push_token(client, mock_ml_service, mock_push_service) -> None:
+    mock_ml_service.available = False
+
+    suffix = uuid4().hex[:8]
+    first_email = f"anna.{suffix}@example.com"
+    second_email = f"oleg.{suffix}@example.com"
+
+    first_user = _register_user(
+        client,
+        email=first_email,
+        first_name="Anna",
+        second_name=f"Demo-{suffix}",
+        gender="FEMALE",
+        in_bank_id=f"FEMALE-{suffix}",
+    )
+    second_user = _register_user(
+        client,
+        email=second_email,
+        first_name="Oleg",
+        second_name=f"Demo-{suffix}",
+        gender="MALE",
+        in_bank_id=f"MALE-{suffix}",
+    )
+
+    first_token = _login(client, email=first_email)
+    _login(client, email=second_email, android_push_token="fcm-oleg")
+
+    recommendations = client.get("/api/v1/recommendations", headers=_auth_headers(first_token))
+    assert recommendations.status_code == 200
+
+    first_like = client.post(
+        "/api/v1/interactions/likes",
+        headers=_auth_headers(first_token),
+        json={"target_user_id": second_user["user"]["id"]},
+    )
+
+    assert first_like.status_code == 200
+    assert len(mock_push_service.like_calls) == 1
+    assert mock_push_service.like_calls[0].recipient_user_id == second_user["user"]["id"]
+    assert mock_push_service.like_calls[0].liked_by_user_id == first_user["user"]["id"]
+
+
 def test_incoming_like_disappears_after_dislike(client, mock_ml_service) -> None:
     mock_ml_service.available = False
 
@@ -264,7 +310,7 @@ def test_incoming_like_disappears_after_dislike(client, mock_ml_service) -> None
     )
 
     assert response.status_code == 204
-    incoming_likes = client.get("/api/v1/interactions/incoming-likes", headers=_auth_headers(second_token))
+    incoming_likes = client.get("/api/v1/interactions/incoming_likes", headers=_auth_headers(second_token))
     assert incoming_likes.status_code == 200
     assert incoming_likes.json() == []
     _ = second_user
@@ -283,7 +329,7 @@ def test_incoming_like_disappears_after_block(client, mock_ml_service) -> None:
     )
 
     assert response.status_code == 204
-    incoming_likes = client.get("/api/v1/interactions/incoming-likes", headers=_auth_headers(second_token))
+    incoming_likes = client.get("/api/v1/interactions/incoming_likes", headers=_auth_headers(second_token))
     assert incoming_likes.status_code == 200
     assert incoming_likes.json() == []
     _ = second_user
@@ -306,7 +352,7 @@ def test_incoming_like_disappears_after_report(client, mock_ml_service) -> None:
     )
 
     assert response.status_code == 204
-    incoming_likes = client.get("/api/v1/interactions/incoming-likes", headers=_auth_headers(second_token))
+    incoming_likes = client.get("/api/v1/interactions/incoming_likes", headers=_auth_headers(second_token))
     assert incoming_likes.status_code == 200
     assert incoming_likes.json() == []
     _ = second_user

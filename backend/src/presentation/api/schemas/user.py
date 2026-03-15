@@ -35,12 +35,18 @@ class UserLoginSchema(BaseModel):
             "example": {
                 "email": "seed.user.001@example.com",
                 "password": "Password123!",
+                "android_push_token": "fcm-device-token",
             }
         }
     )
 
     email: EmailStr = Field(description="Email пользователя.")
     password: str = Field(description="Пароль пользователя.")
+    android_push_token: str | None = Field(
+        default=None,
+        min_length=1,
+        description="Необязательный FCM token Android-устройства, который можно сохранить при логине.",
+    )
 
 
 class UserReadSchema(BaseModel):

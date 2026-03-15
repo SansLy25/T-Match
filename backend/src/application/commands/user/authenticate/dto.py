@@ -8,6 +8,7 @@ from pydantic import EmailStr
 class AuthenticateInput:
     email: str
     password: str
+    android_push_token: str | None = None
 
 
 @dataclass(frozen=True)

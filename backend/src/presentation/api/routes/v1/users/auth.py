@@ -84,7 +84,11 @@ async def login(
     usecase: FromDishka[AuthenticateUsecase],
 ) -> TokenReadSchema:
     result = await usecase.execute(
-        AuthenticateInput(email=body.email, password=body.password)
+        AuthenticateInput(
+            email=body.email,
+            password=body.password,
+            android_push_token=body.android_push_token,
+        )
     )
 
     return TokenReadSchema(

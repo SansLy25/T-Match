@@ -4,6 +4,7 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_DIR = Path(__file__).resolve().parents[4]
+BACKEND_DIR = REPO_DIR / "backend"
 
 
 class Settings(BaseSettings):
@@ -39,8 +40,7 @@ class Settings(BaseSettings):
     ML_REQUEST_TIMEOUT_SECONDS: float = 5.0
     ML_PHOTO_BASE_URL: str = "https://files.local"
 
-    FIREBASE_CREDENTIALS_PATH: str | None = None
-    FIREBASE_ANDROID_CHANNEL_ID: str = "matches"
+    FIREBASE_CREDENTIALS_PATH: str = "fsm_creds.json"
 
     RECOMMENDATIONS_FEED_SIZE: int = 15
     RECOMMENDATIONS_ML_TOP_K: int = 15
@@ -56,6 +56,18 @@ class Settings(BaseSettings):
     @property
     def database_url(self) -> SecretStr:
         return SecretStr(f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD.get_secret_value()}@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}")
+
+    @property
+    def firebase_credentials_path(self) -> Path | None:
+        raw_path = self.FIREBASE_CREDENTIALS_PATH.strip()
+        if not raw_path:
+            return None
+
+        credentials_path = Path(raw_path)
+        if not credentials_path.is_absolute():
+            credentials_path = BACKEND_DIR / credentials_path
+
+        return credentials_path if credentials_path.exists() else None
 
 
 
