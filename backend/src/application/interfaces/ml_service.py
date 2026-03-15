@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 class MLRecommendation:
     in_bank_id: str
     explanation_preview: list[str]
+    candidate_top_tags: list[str]
 
 
 @dataclass(frozen=True)

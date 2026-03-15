@@ -38,8 +38,16 @@ class TestGetFeedUsecase:
 
         ml = make_ml_service(
             recommendations=[
-                MLRecommendation(in_bank_id="M001", explanation_preview=["same tastes"]),
-                MLRecommendation(in_bank_id="F002", explanation_preview=["ignored"]),
+                MLRecommendation(
+                    in_bank_id="M001",
+                    explanation_preview=["same tastes"],
+                    candidate_top_tags=["coffee", "travel"],
+                ),
+                MLRecommendation(
+                    in_bank_id="F002",
+                    explanation_preview=["ignored"],
+                    candidate_top_tags=["ignored"],
+                ),
             ]
         )
         uow.user_actions.get_target_ids_by_actor_and_actions.return_value = set()
@@ -60,6 +68,7 @@ class TestGetFeedUsecase:
         assert result.ml_used is True
         assert len(result.candidates) == 1
         assert result.candidates[0].first_name == male_user.first_name
+        assert result.candidates[0].tags == ["coffee", "travel"]
         assert result.candidates[0].explanation == ["same tastes"]
 
     async def test_excludes_already_viewed_candidates(self) -> None:
@@ -76,8 +85,16 @@ class TestGetFeedUsecase:
 
         ml = make_ml_service(
             recommendations=[
-                MLRecommendation(in_bank_id="M001", explanation_preview=["viewed"]),
-                MLRecommendation(in_bank_id="M002", explanation_preview=["fresh"]),
+                MLRecommendation(
+                    in_bank_id="M001",
+                    explanation_preview=["viewed"],
+                    candidate_top_tags=["old"],
+                ),
+                MLRecommendation(
+                    in_bank_id="M002",
+                    explanation_preview=["fresh"],
+                    candidate_top_tags=["new"],
+                ),
             ]
         )
         uow.user_actions.get_target_ids_by_actor_and_actions.return_value = set()
@@ -112,7 +129,13 @@ class TestGetFeedUsecase:
         uow.viewed_profiles.add_many = AsyncMock()
 
         ml = make_ml_service(
-            recommendations=[MLRecommendation(in_bank_id="M001", explanation_preview=["new"])]
+            recommendations=[
+                MLRecommendation(
+                    in_bank_id="M001",
+                    explanation_preview=["new"],
+                    candidate_top_tags=["tag-1"],
+                )
+            ]
         )
         uow.user_actions.get_target_ids_by_actor_and_actions.return_value = set()
         uow.user_actions.get_actor_ids_by_target_and_actions.return_value = set()
@@ -139,7 +162,13 @@ class TestGetFeedUsecase:
         uow = mock_uow()
         uow.users.get_by_id.return_value = None
         ml = make_ml_service(
-            recommendations=[MLRecommendation(in_bank_id="M001", explanation_preview=["unused"])]
+            recommendations=[
+                MLRecommendation(
+                    in_bank_id="M001",
+                    explanation_preview=["unused"],
+                    candidate_top_tags=["unused"],
+                )
+            ]
         )
 
         usecase = GetFeedUsecase(
@@ -197,7 +226,22 @@ class TestGetFeedUsecase:
 
         ml = make_ml_service(
             recommendations=[
-                MLRecommendation(in_bank_id=f"M{i:03d}", explanation_preview=[f"reason-{i}"])
+                MLRecommendation(
+                    in_bank_id=f"M{i:03d}",
+                    explanation_preview=[f"reason-{i}"],
+                    candidate_top_tags=[f"tag-{i}"],
+                )
+                for i in range(20)
+            ]
+        )
+        ml.get_recommendations.return_value = MLRecommendationResult(
+            used=True,
+            recommendations=[
+                MLRecommendation(
+                    in_bank_id=f"M{i:03d}",
+                    explanation_preview=[f"reason-{i}"],
+                    candidate_top_tags=[f"tag-{i}"],
+                )
                 for i in range(20)
             ]
         )
@@ -247,6 +291,7 @@ class TestGetFeedUsecase:
 
         assert result.ml_used is False
         assert [candidate.first_name for candidate in result.candidates] == ["Anna"]
+        assert all(candidate.tags == [] for candidate in result.candidates)
         assert all(candidate.explanation == [] for candidate in result.candidates)
 
     async def test_excludes_users_with_existing_actions_or_blocks(self) -> None:
@@ -266,9 +311,21 @@ class TestGetFeedUsecase:
 
         ml = make_ml_service(
             recommendations=[
-                MLRecommendation(in_bank_id="M001", explanation_preview=["liked"]),
-                MLRecommendation(in_bank_id="M002", explanation_preview=["blocked"]),
-                MLRecommendation(in_bank_id="M003", explanation_preview=["fresh"]),
+                MLRecommendation(
+                    in_bank_id="M001",
+                    explanation_preview=["liked"],
+                    candidate_top_tags=["liked"],
+                ),
+                MLRecommendation(
+                    in_bank_id="M002",
+                    explanation_preview=["blocked"],
+                    candidate_top_tags=["blocked"],
+                ),
+                MLRecommendation(
+                    in_bank_id="M003",
+                    explanation_preview=["fresh"],
+                    candidate_top_tags=["fresh"],
+                ),
             ]
         )
         usecase = GetFeedUsecase(
@@ -326,8 +383,16 @@ class TestGetFeedUsecase:
 
         ml = make_ml_service(
             recommendations=[
-                MLRecommendation(in_bank_id="M001", explanation_preview=["restricted"]),
-                MLRecommendation(in_bank_id="M002", explanation_preview=["fresh"]),
+                MLRecommendation(
+                    in_bank_id="M001",
+                    explanation_preview=["restricted"],
+                    candidate_top_tags=["restricted"],
+                ),
+                MLRecommendation(
+                    in_bank_id="M002",
+                    explanation_preview=["fresh"],
+                    candidate_top_tags=["fresh"],
+                ),
             ]
         )
         usecase = GetFeedUsecase(

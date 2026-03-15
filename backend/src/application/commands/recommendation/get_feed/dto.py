@@ -16,6 +16,7 @@ class RecommendedUserOutput:
     city: str
     description: str | None
     photo_file_keys: list[str] | None
+    tags: list[str]
     explanation: list[str]
 
 

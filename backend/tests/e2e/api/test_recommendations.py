@@ -79,8 +79,16 @@ def test_register_login_profile_and_recommendations_e2e(client, mock_ml_service)
     assert all(call.transactions for call in mock_ml_service.register_calls)
 
     mock_ml_service.recommendations_by_user[MALE_IN_BANK_ID] = [
-        MLRecommendation(in_bank_id=FEMALE_IN_BANK_ID, explanation_preview=["shared cafes", "same tempo"]),
-        MLRecommendation(in_bank_id=SECOND_FEMALE_IN_BANK_ID, explanation_preview=["likes travel"]),
+        MLRecommendation(
+            in_bank_id=FEMALE_IN_BANK_ID,
+            explanation_preview=["shared cafes", "same tempo"],
+            candidate_top_tags=["кофе", "прогулки"],
+        ),
+        MLRecommendation(
+            in_bank_id=SECOND_FEMALE_IN_BANK_ID,
+            explanation_preview=["likes travel"],
+            candidate_top_tags=["путешествия"],
+        ),
     ]
 
     token = _login(client, email=male_email)
@@ -102,6 +110,7 @@ def test_register_login_profile_and_recommendations_e2e(client, mock_ml_service)
                 "city": "Moscow",
                 "description": "Anna bio",
                 "photo_file_keys": ["anna-photo"],
+                "tags": ["кофе", "прогулки"],
                 "explanation": ["shared cafes", "same tempo"],
             },
             {
@@ -112,6 +121,7 @@ def test_register_login_profile_and_recommendations_e2e(client, mock_ml_service)
                 "city": "Moscow",
                 "description": "Maria bio",
                 "photo_file_keys": ["maria-photo"],
+                "tags": ["путешествия"],
                 "explanation": ["likes travel"],
             },
         ],
@@ -155,8 +165,16 @@ def test_recommendations_filter_same_gender_even_when_ml_returns_them(client, mo
     )
 
     mock_ml_service.recommendations_by_user[FEMALE_IN_BANK_ID] = [
-        MLRecommendation(in_bank_id=SECOND_FEMALE_IN_BANK_ID, explanation_preview=["same gender should be filtered"]),
-        MLRecommendation(in_bank_id=MALE_IN_BANK_ID, explanation_preview=["valid match"]),
+        MLRecommendation(
+            in_bank_id=SECOND_FEMALE_IN_BANK_ID,
+            explanation_preview=["same gender should be filtered"],
+            candidate_top_tags=["ignored"],
+        ),
+        MLRecommendation(
+            in_bank_id=MALE_IN_BANK_ID,
+            explanation_preview=["valid match"],
+            candidate_top_tags=["спорт", "книги"],
+        ),
     ]
 
     token = _login(client, email=current_female_email)
@@ -174,6 +192,7 @@ def test_recommendations_filter_same_gender_even_when_ml_returns_them(client, mo
                 "city": "Moscow",
                 "description": "Oleg bio",
                 "photo_file_keys": ["oleg-photo"],
+                "tags": ["спорт", "книги"],
                 "explanation": ["valid match"],
             }
         ],
@@ -221,4 +240,5 @@ def test_recommendations_fallback_returns_only_opposite_gender_when_ml_is_unavai
 
     assert response_payload["ml_used"] is False
     assert [candidate["first_name"] for candidate in response_payload["candidates"]] == ["Anna"]
+    assert all(candidate["tags"] == [] for candidate in response_payload["candidates"])
     assert all(candidate["explanation"] == [] for candidate in response_payload["candidates"])
