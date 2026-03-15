@@ -26,12 +26,13 @@ from src.presentation.api.schemas.interaction import (
     UserReportCreateSchema,
 )
 
-router = APIRouter(prefix="/interactions", tags=["Взаимодействия"], route_class=DishkaRoute)
+router = APIRouter(prefix="/interactions", route_class=DishkaRoute)
 
 
 @router.post(
     "/likes",
     status_code=status.HTTP_200_OK,
+    tags=["Взаимодействия"],
     summary="Поставить лайк пользователю",
     description=(
         "Фиксирует лайк текущего пользователя. Лайк можно поставить только пользователю, "
@@ -69,6 +70,7 @@ async def like_user(
 @router.get(
     "/incoming_likes",
     status_code=status.HTTP_200_OK,
+    tags=["Взаимодействия"],
     summary="Получить пользователей, которые лайкнули меня",
     description=(
         "Возвращает пользователей, которые поставили лайк текущему пользователю и ещё не получили "
@@ -105,6 +107,7 @@ async def list_incoming_likes(
 @router.post(
     "/dislikes",
     status_code=status.HTTP_204_NO_CONTENT,
+    tags=["Взаимодействия"],
     summary="Поставить дизлайк пользователю",
     description=(
         "Фиксирует дизлайк текущего пользователя. Дизлайк доступен только для пользователей, "
@@ -136,6 +139,7 @@ async def dislike_user(
 @router.post(
     "/blocks",
     status_code=status.HTTP_204_NO_CONTENT,
+    tags=["Безопасность"],
     summary="Заблокировать пользователя",
     description=(
         "Создаёт блокировку на выбранного пользователя. Если между пользователями уже есть чат, "
@@ -167,6 +171,7 @@ async def block_user(
 @router.post(
     "/unblocks",
     status_code=status.HTTP_204_NO_CONTENT,
+    tags=["Безопасность"],
     summary="Разблокировать пользователя",
     description=(
         "Удаляет ранее установленный блок. Если чат был закрыт только из-за этого блока "
@@ -198,6 +203,7 @@ async def unblock_user(
 @router.post(
     "/reports",
     status_code=status.HTTP_204_NO_CONTENT,
+    tags=["Безопасность"],
     summary="Пожаловаться на пользователя",
     description=(
         "Сохраняет жалобу на пользователя. При накоплении порога жалоб на пользователя "
@@ -231,6 +237,7 @@ async def report_user(
 @router.get(
     "/matches",
     status_code=status.HTTP_200_OK,
+    tags=["Взаимодействия"],
     summary="Получить список мэтчей",
     description=(
         "Возвращает пользователей, с которыми произошёл взаимный лайк. "

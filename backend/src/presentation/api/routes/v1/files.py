@@ -9,7 +9,7 @@ from src.presentation.api.schemas.files import (
     KeysSchema,
 )
 
-files_router = APIRouter(prefix="/files", tags=["Files"], route_class=DishkaRoute)
+files_router = APIRouter(prefix="/files", tags=["Файлы S3"], route_class=DishkaRoute)
 
 
 @files_router.post(
