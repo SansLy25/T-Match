@@ -1,3 +1,4 @@
+import logging
 import uuid
 from typing import TYPE_CHECKING, override
 
@@ -7,6 +8,8 @@ if TYPE_CHECKING:
 from src.application.interfaces.s3_service import S3ServiceInterface
 from src.infrastructure.config.settings import settings
 from src.presentation.api.schemas.files import FileDownloadUrlsSchema, FileUploadUrlSchema
+
+logger = logging.getLogger(__name__)
 
 
 class S3Service(S3ServiceInterface):
@@ -24,20 +27,30 @@ class S3Service(S3ServiceInterface):
             Params=params,
             ExpiresIn=3600,
         )
+        logger.info(
+            "Generated S3 presigned URL: operation=%s bucket=%s key=%s has_content_type=%s",
+            operation_type,
+            settings.MINIO_BUCKET,
+            key,
+            has_content_type,
+        )
         return url
 
     @override
     async def get_upload_url(self, filename: str) -> FileUploadUrlSchema:
         key = f"{uuid.uuid4()!s}_{filename}"
         url = (await self._get_presigned_url("put_object", key, True)).replace(settings.MINIO_HOST, settings.MINIO_HOST + "/media")
+        logger.info("Prepared S3 upload URL: filename=%s key=%s", filename, key)
         return FileUploadUrlSchema(key=key, url=url)  # pyright: ignore[reportArgumentType]
 
     @override
     async def get_download_urls(self, keys: list[str]) -> FileDownloadUrlsSchema:
         data: list[FileUploadUrlSchema] = []
+        logger.info("Preparing S3 download URLs: keys_count=%s", len(keys))
 
         for key in keys:
             url = (await self._get_presigned_url("get_object", key, False)).replace(settings.MINIO_HOST, settings.MINIO_HOST + "/media")
             data.append(FileUploadUrlSchema(key=key, url=url))  # pyright: ignore[reportArgumentType]
 
+        logger.info("Prepared S3 download URLs: keys_count=%s", len(data))
         return FileDownloadUrlsSchema(urls=data)
