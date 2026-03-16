@@ -16,6 +16,7 @@ from src.domain.user.entities.transaction import Transaction
 from src.domain.user.entities.user import User
 
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 
 class AiohttpMLService(MLService):
@@ -46,11 +47,23 @@ class AiohttpMLService(MLService):
     async def register_user(self, user: User, transactions: list[Transaction]) -> None:
         payload = self._build_register_user_payload(user, transactions)
         url = self._base_url + self._register_user_path
+        logger.info(
+            "Sending ML user registration: url=%s in_bank_id=%s transactions_count=%s",
+            url,
+            user.in_bank_id,
+            len(transactions),
+        )
         try:
             async with self._session.post(url, json=payload, timeout=self._timeout) as resp:
                 if resp.status >= 400:  # noqa: PLR2004
                     text = await resp.text()
                     logger.warning("ML user registration failed: status=%s body=%s", resp.status, text)
+                else:
+                    logger.info(
+                        "ML user registration succeeded: status=%s in_bank_id=%s",
+                        resp.status,
+                        user.in_bank_id,
+                    )
         except (aiohttp.ClientError, asyncio.TimeoutError):
             logger.exception("ML user registration error for in_bank_id=%s", user.in_bank_id)
 
@@ -66,11 +79,22 @@ class AiohttpMLService(MLService):
             ]
         }
         url = self._base_url + self._register_users_batch_path
+        logger.info(
+            "Sending ML batch user registration: url=%s users_count=%s",
+            url,
+            len(registrations),
+        )
         try:
             async with self._session.post(url, json=payload, timeout=self._timeout) as resp:
                 if resp.status >= 400:  # noqa: PLR2004
                     text = await resp.text()
                     logger.warning("ML batch user registration failed: status=%s body=%s", resp.status, text)
+                else:
+                    logger.info(
+                        "ML batch user registration succeeded: status=%s users_count=%s",
+                        resp.status,
+                        len(registrations),
+                    )
         except (aiohttp.ClientError, asyncio.TimeoutError):
             logger.exception("ML batch user registration error for users_count=%s", len(registrations))
 
@@ -82,17 +106,35 @@ class AiohttpMLService(MLService):
             "reject_older_than_reference": False,
         }
         url = self._base_url + self._ingest_path
+        logger.info(
+            "Sending ML transactions ingest: url=%s in_bank_id=%s records_count=%s",
+            url,
+            in_bank_id,
+            len(transactions),
+        )
         try:
             async with self._session.post(url, json=payload, timeout=self._timeout) as resp:
                 if resp.status >= 400:  # noqa: PLR2004
                     text = await resp.text()
                     logger.warning("ML ingest failed: status=%s body=%s", resp.status, text)
+                else:
+                    logger.info(
+                        "ML transactions ingest succeeded: status=%s in_bank_id=%s",
+                        resp.status,
+                        in_bank_id,
+                    )
         except (aiohttp.ClientError, asyncio.TimeoutError):
             logger.exception("ML ingest request error for in_bank_id=%s", in_bank_id)
 
     @override
     async def get_recommendations(self, in_bank_id: str, top_k: int) -> MLRecommendationResult:
         url = self._base_url + self._recommendations_path
+        logger.info(
+            "Sending ML recommendations request: url=%s in_bank_id=%s top_k=%s",
+            url,
+            in_bank_id,
+            top_k,
+        )
         try:
             async with self._session.post(
                 url,
@@ -104,9 +146,16 @@ class AiohttpMLService(MLService):
                     logger.warning("ML recommendations failed: status=%s body=%s", resp.status, text)
                     return MLRecommendationResult(used=False, recommendations=[])
                 data = await resp.json()
+                recommendations = self._extract_recommendations(data)
+                logger.info(
+                    "ML recommendations succeeded: status=%s in_bank_id=%s recommendations_count=%s",
+                    resp.status,
+                    in_bank_id,
+                    len(recommendations),
+                )
                 return MLRecommendationResult(
                     used=True,
-                    recommendations=self._extract_recommendations(data),
+                    recommendations=recommendations,
                 )
         except (aiohttp.ClientError, asyncio.TimeoutError):
             logger.exception("ML recommendations request error for in_bank_id=%s", in_bank_id)
@@ -129,11 +178,26 @@ class AiohttpMLService(MLService):
             "date": datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         }
         url = self._base_url + self._events_path
+        logger.info(
+            "Sending ML event: url=%s from=%s to=%s type=%s",
+            url,
+            from_user_in_bank_id,
+            to_user_in_bank_id,
+            event_type.value,
+        )
         try:
             async with self._session.post(url, json=payload, timeout=self._timeout) as resp:
                 if resp.status >= 400:  # noqa: PLR2004
                     logger.warning(
                         "ML event failed: status=%s from=%s to=%s type=%s",
+                        resp.status,
+                        from_user_in_bank_id,
+                        to_user_in_bank_id,
+                        event_type.value,
+                    )
+                else:
+                    logger.info(
+                        "ML event succeeded: status=%s from=%s to=%s type=%s",
                         resp.status,
                         from_user_in_bank_id,
                         to_user_in_bank_id,
