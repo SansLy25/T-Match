@@ -10,10 +10,10 @@ datasources:
   - name: grafana-postgresql-datasource
     type: postgres
     access: proxy
-    url: postgres:5432
-    user: postgres
+    url: ${POSTGRES_HOST}:${POSTGRES_PORT}
+    user: ${POSTGRES_USER}
     jsonData:
-      database: postgres
+      database: ${POSTGRES_DB}
       sslmode: disable
       maxOpenConns: 10
       maxIdleConns: 2

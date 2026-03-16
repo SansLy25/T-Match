@@ -79,7 +79,10 @@ services:
     restart: unless-stopped
     environment:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - GF_SERVER_ROOT_URL=%(protocol)s://%(domain)s/grafana/
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_HOST=${POSTGRES_HOST}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - GF_SERVER_ROOT_URL=https://${CERTBOT_DOMAIN_URL}/grafana
       - GF_SERVER_SERVE_FROM_SUB_PATH=true
     ports:
       - "3000:3000"
