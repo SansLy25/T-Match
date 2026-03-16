@@ -9,5 +9,6 @@ trigger-infra:
     - main
     - master
   variables:
+    RUN_JOB: deploy_backend
     BACKEND_REGISTRY_IMAGE: $CI_REGISTRY_IMAGE
     BACKEND_SERVICE_SHA: $CI_COMMIT_SHA
