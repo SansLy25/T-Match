@@ -3,8 +3,8 @@ from pathlib import Path
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-REPO_DIR = Path(__file__).resolve().parents[4]
-BACKEND_DIR = REPO_DIR / "backend"
+BACKEND_DIR = Path(__file__).resolve().parents[3]
+REPO_DIR = BACKEND_DIR.parent
 
 
 class Settings(BaseSettings):

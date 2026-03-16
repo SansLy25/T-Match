@@ -1,35 +1,256 @@
-# Local development
+# Запуск
 
-Fast local backend loop:
+## Локальная разработка
+
+Для локального запуска при разработке необходимо установить uv (пакетный менеджер), установить Python зависимости, создать .env и скопировать переменные окружения из .env.example (или README), при необходимости поменять их, убедиться, что запущен daemon Docker и запустить скрипт.
+
+### Описание переменных окружений
+
+Приложение читает переменные из .env в корен проекта.
+
+### Postgres
+
+- `POSTGRES_HOST` - хост базы данных PostgreSQL.
+- `POSTGRES_PORT` - порт PostgreSQL.
+- `POSTGRES_USER` - пользователь PostgreSQL.
+- `POSTGRES_PASSWORD` - пароль PostgreSQL.
+- `POSTGRES_DB` - имя базы данных.
+- `POSTGRES_ECHO` - включает SQL-логирование SQLAlchemy (`true` / `false`), по умолчанию `false`.
+
+### JWT
+
+- `JWT_SECRET` - секрет для подписи access и refresh токенов.
+- `JWT_ALGORITHM` - алгоритм подписи JWT, по умолчанию `HS256`.
+- `ACCESS_TOKEN_EXPIRE_SECONDS` - время жизни access token в секундах.
+- `REFRESH_TOKEN_EXPIRE_DAYS` - время жизни refresh token в днях.
+
+### S3 / MinIO
+
+- `MINIO_ENDPOINT` - внутренний S3 endpoint, который использует backend для работы с MinIO.
+- `MINIO_ROOT_USER` - access key пользователя MinIO.
+- `MINIO_ROOT_PASSWORD` - secret key пользователя MinIO.
+- `MINIO_BUCKET` - bucket для хранения пользовательских файлов и сидовых аватаров.
+- `MINIO_HOST` - публичный base URL MinIO, который используется при формировании presigned URL.
+- `HOST_NAME` - базовый URL backend.
+
+### ML
+
+- `ML_SERVICE_URL` - базовый URL ML-сервиса.
+- `ML_REGISTER_USER_PATH` - endpoint одиночной регистрации пользователя в ML, по умолчанию `/v2/users/register`.
+- `ML_REGISTER_USERS_BATCH_PATH` - endpoint batch-регистрации пользователей в ML, по умолчанию `/v2/users/register/batch`.
+- `ML_INGEST_PATH` - endpoint batch-загрузки транзакций в ML.
+- `ML_RECOMMENDATIONS_PATH` - endpoint получения рекомендаций из ML.
+- `ML_EVENTS_PATH` - endpoint отправки interaction-событий в ML.
+- `ML_REQUEST_TIMEOUT_SECONDS` - timeout запросов в ML в секундах.
+- `ML_PHOTO_BASE_URL` - базовый URL, который ML использует для построения ссылок на фото.
+
+### Firebase
+
+- `FIREBASE_CREDENTIALS_PATH` - путь до service account JSON для Firebase Admin SDK.
+  По умолчанию используется относительный путь `fsm_creds.json`, который резолвится относительно директории `/Users/a1/PycharmProjects/prod-template-26/backend`.
+  Если файл не найден, backend переключается на `NoOp`-реализацию push-уведомлений.
+
+
+### Рекомендации и ограничения
+
+- `RECOMMENDATIONS_FEED_SIZE` - сколько кандидатов максимум возвращается в одной ленте.
+- `RECOMMENDATIONS_ML_TOP_K` - сколько кандидатов запрашивается у ML до пост-фильтрации.
+- `REPORT_RESTRICTION_THRESHOLD` - число уникальных жалобщиков, после которого пользователь временно ограничивается.
+- `REPORT_RESTRICTION_WINDOW_MINUTES` - временное окно для ограничения по жалобам.
+
+### Demo users
+
+- `SEED_DEMO_USERS_ON_STARTUP` - включает загрузку тестовых пользователей при старте приложения.
+- `SEED_DEMO_USERS_COUNT` - сколько сидовых пользователей брать из `demo_users_data.json`.
+- `SEED_DEMO_USERS_PASSWORD` - пароль для всех тестовых пользователей.
+- `SEED_DEMO_USERS_REGISTER_IN_ML` - нужно ли после загрузки в БД отправлять тестовых пользователей в ML.
+- `SEED_DEMO_USERS_ML_CONCURRENCY` - сколько batch-запросов в ML можно выполнять параллельно.
+- `SEED_DEMO_USERS_ML_BATCH_SIZE` - размер одного batch-запроса при загрузке demo users в ML.
+
+Пример минимального `.env` для локальной разработки:
+
+```env
+POSTGRES_PORT=5433
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=postgres
+POSTGRES_DB=postgres
+
+MINIO_ENDPOINT=http://localhost:9000
+MINIO_ROOT_USER=minioadmin
+MINIO_ROOT_PASSWORD=minioadmin
+MINIO_BUCKET=files
+MINIO_HOST=http://localhost:9000
+HOST_NAME=http://localhost:8080
+
+ML_SERVICE_URL=http://localhost:8000
+```
+
+> [!NOTE]
+> Многие переменные имеют значения по умолчанию, поэтому их можно не указывать.
+
+После этого запускаем скрипт:
 
 ```bash
+cd backend
+pip3 install uv
+uv sync
+cd ..
 make dev
 ```
+Скрипт сам поднимет зависимые сервисы в Docker (Minio, Postgres), и запустит сервер FastAPI с автоперезагрузкой.
 
-What this does:
+**После этого Swagger будет доступен по** `http://localhost:8080/api/docs`
 
-- starts `postgres` and `minio` via Docker only,
-- syncs Python dependencies with `uv` if needed,
-- applies Alembic migrations,
-- runs FastAPI locally with `uvicorn --reload`.
+## Запуск в PRODе
+Для запуска в проде и деплоя используется CI/CD (см раздел Тестирование для описания пайплайна). У нас мультиреп, поэтому CI/CD разделен по репозиториям, часть пайплайна выполняется в этом репозитории (до build), часть с деплоем в `infra`. Для деплой части CI/CD см. доку в репозитории `infra` (общий devOps репозиторий)
 
-Useful commands:
+# Архитектура и файловая структура
+### Структура репозитория
 
-```bash
-make dev-deps-up
-make dev-deps-down
+```text
+.
+├── backend/
+│   ├── src/
+│   │   ├── presentation/
+│   │   │   └── api/             # API точка входа: роуты (контроллеры), схемы
+│   │   ├── application/
+│   │   │   ├── commands/        # write-сценарии: user; interaction; chat; recommendation
+│   │   │   ├── queries/         # интерфейсы read-сценариев
+│   │   │   └── interfaces/      # интерфейсы для: token; ML; S3; notifications; transactions
+│   │   ├── domain/
+│   │   │   ├── common/          # base entity; общие исключения; базовые value objects
+│   │   │   ├── user/            # сущность пользователя; refresh token; transaction; user repository
+│   │   │   ├── interaction/     # user actions; reports; matches; audit events; policy/services
+│   │   │   ├── chat/            # chat; message; chat interfaces; chat exceptions
+│   │   │   └── recommendation/  # viewed profile; recommendation interfaces
+│   │   └── infrastructure/
+│   │       ├── persistence/
+│   │       │   └── postgres/    # models; mappers; repositories; UoW; migrations
+│   │       ├── queries/         # реализации query handlers для chat; interaction; user
+│   │       ├── integrations/
+│   │       │   ├── ml/          # интеграция с ML-сервисом
+│   │       │   ├── notifications/ # push-уведомления; Firebase; NoOp
+│   │       │   └── transactions/ # провайдер транзакций
+│   │       ├── di/
+│   │       │   └── providers/   # сборка контейнера и wiring use case
+│   │       ├── auth/            # JWT; password hasher
+│   │       ├── s3/              # S3/MinIO engine; service
+│   │       ├── config/          # settings
+│   │       └── bootstrap/       # сидирование demo users
+│   ├── tests/
+│   │   ├── unit/
+│   │   │   ├── application/     # unit-тесты use case
+│   │   │   ├── domain/          # unit-тесты доменных сущностей и правил
+│   │   │   └── infrastructure/  # unit-тесты интеграций; bootstrap; adapters
+│   │   └── e2e/
+│   │       └── api/             # e2e API-сценарии
+│   ├── scripts/                 # служебные скрипты
+│   ├── alembic.ini              # конфигурация миграций
+│   ├── pyproject.toml           # зависимости и tooling
+│   ├── Dockerfile               # образ backend-сервиса
+│   └── README.md
+├── docker-compose.dev.yml       # локальная разработка
+├── docker-compose.test.yml      # тестовое окружение
+├── docker-compose.prod.yml      # prod-окружение
+├── jobs/                        # CI jobs: test; build; trigger
+├── scripts/                     # скрипты верхнего уровня
+└── Makefile                     # команды запуска
 ```
 
-Default local ports:
+### C4 Context
 
-- Postgres: `5433`
-- MinIO API: `9000`
-- MinIO console: `9001`
-- Backend API: `8000` by default
+```mermaid
+graph TD
+    user["Пользователь"]
+    system["Система знакомств T<br/>mobile client + backend + ML service + PostgreSQL + MinIO"]
+    push["Firebase"]
+    bank["Банковая экосистема"]
 
-You can override them with `DEV_POSTGRES_PORT`, `DEV_MINIO_PORT`, `DEV_MINIO_CONSOLE_PORT`, and `DEV_BACKEND_PORT`.
+    user -->|"Использует"| system
+    system -->|"Отправляет уведомления"| push
+    system -->|"Интегрируется"| bank
+```
 
-If `8000` is busy, the script picks the next free backend port and prints it before startup.
+### C4 Container
+
+```mermaid
+graph TD
+    user["Пользователь"]
+    client["Web / Mobile Client"]
+    postgres["PostgreSQL"]
+    ml["ML Service"]
+    storage["S3 / MinIO"]
+    push["Firebase"]
+
+    subgraph backend["Dating Backend"]
+        api["Presentation API<br/>FastAPI<br/>routes; schemas; auth"]
+        app["Application Layer<br/>use cases; commands; queries"]
+        domain["Domain Layer<br/>entities; value objects; domain services"]
+        db_access["Persistence Layer<br/>SQLAlchemy; repositories; UoW; migrations"]
+        integrations["Integration Adapters<br/>ML; S3; Firebase; external APIs"]
+    end
+
+    user -->|"Использует"| client
+    client -->|"Вызывает REST API"| api
+    api -->|"Передает DTO и команды"| app
+    app -->|"Применяет бизнес-правила"| domain
+    app -->|"Читает и изменяет состояние"| db_access
+    db_access -->|"Работает с данными"| postgres
+    app -->|"Вызывает внешние сервисы"| integrations
+    integrations -->|"HTTP"| ml
+    integrations -->|"S3 API"| storage
+    integrations -->|"Firebase Admin SDK"| push
+```
+
+## Архитектура кода
+
+Код организован как слоистое приложение в `DDD` с `CQRS` стиле с явным разделением слоев на:
+
+- `src/presentation` - HTTP-слой: FastAPI-приложение, роуты, схемы, зависимости безопасности, точка входа.
+- `src/application` - сценарии использования: команды, и query (интерфейсы), `UseCases`, DTO и интерфейсы внешних зависимостей.
+- `src/domain` - предметная область: сущности, value objects, enum'ы, доменные сервисы (межсущностная бизнес логика), исключения и интерфейсы репозиториев.
+- `src/infrastructure` - технические адаптеры, реализации интерфейсов application: SQLAlchemy репозитории, реализации query, PostgreSQL, миграции, DI (библиотека Dishka), JWT, S3/MinIO, Firebase, ML-интеграция, bootstrap-логика.
+
+
+
+### Разделение на commands и query
+
+Сценарии использования намеренно разделены на 2 типа: commands, queries.
+
+- `commands` - это `UseCases`, они изменяют состояния приложения и оркестрируют компоненты, используют внешние интеграции (через интерфейсы)
+- `queries` - это просто сценарии использования на чтение данных, они не изменяют состояние, не используют интеграции, а просто возвращают запрошенные данные
+
+Такой подход особенно полезен для нашего кейса, потому что в нем есть два принципиально разных класса задач:
+
+- изменение состояния контакта и применение инвариантов: кто кому поставил лайк, есть ли мэтч, открыт ли чат, запрещен ли повторный показ, активен ли блок, можно ли отправить сообщение;
+- чтение продуктовых представлений для интерфейса: лента рекомендаций, карточка профиля, история событий, список чатов, входящие лайки.
+
+В command-сценариях нам важны транзакционность и консистентность правил, а в query-сценариях - быстрое получение read-model для клиента. Поэтому запись и чтение разделены.
+
+### Почему выбрали такую архитектуру для кейса?
+
+Для этого кейса ключевая сложность находится не в CRUD, а в правилах предметной области.
+
+Backend должен быть источником истины для состояния контакта:
+
+- был ли пользователь показан
+- можно ли совершить действие
+- есть ли мэтч
+- открыт ли чат
+- нужно ли исключить пользователя из повторной выдачи
+- действуют ли ограничения из-за жалоб или блокировок.
+
+Поэтому бизнес-правила вынесены в доменную модель и use case, а не в роуты или SQL-запросы.
+
+Такой выбор особенно важен здесь, потому что:
+
+- Safety и anti-abuse являются частью ядра продукта, а не дополнительной логикой, в перспективе необходимо добавить больше правил безопасности
+- ML только ранжирует кандидатов, но финальное решение о выдаче принимает backend по своим правилам
+- сценарии знакомства могут меняться, и их проще развивать через доменные сервисы и use case, чем через transport-слой.
+- Приложение (по кейсу) работает в экосистеме банка, в нашей архитектуре подключать, заменять внешние API легко. Это не создает проблем с зависимостями, обеспечивается слабая связность.
+
+
+
 
 ## Отчет по бизнес-логике
 
