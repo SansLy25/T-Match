@@ -217,7 +217,7 @@ def build_avatars() -> list[dict[str, str]]:
             avatars.append(
                 {
                     "id": f"{prefix}-{index:02d}",
-                    "key": f"seed-avatars/{prefix}-{index:02d}.jpg",
+                    "key": f"seed-avatars-{prefix}-{index:02d}.jpg",
                     "url": image_url,
                 }
             )
@@ -269,7 +269,9 @@ def build_users(in_bank_ids: list[str], avatars: list[dict[str, str]]) -> list[d
         second_name = rng.choice(MALE_LAST_NAMES if is_male else FEMALE_LAST_NAMES)
         city = rng.choice(CITIES)
         description = rng.choice(MALE_BIOS if is_male else FEMALE_BIOS)
-        avatar_id = rng.choice(male_avatar_ids if is_male else female_avatar_ids)
+        avatar_pool = male_avatar_ids if is_male else female_avatar_ids
+        photo_count = (index % 3) + 1
+        avatar_ids = rng.sample(avatar_pool, k=photo_count)
 
         users.append(
             {
@@ -281,7 +283,7 @@ def build_users(in_bank_ids: list[str], avatars: list[dict[str, str]]) -> list[d
                 "email": f"seed.user.{index:04d}@example.com",
                 "description": description,
                 "in_bank_id": in_bank_id,
-                "avatar_id": avatar_id,
+                "avatar_ids": avatar_ids,
             }
         )
 

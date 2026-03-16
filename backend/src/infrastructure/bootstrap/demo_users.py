@@ -42,7 +42,7 @@ class SeedUserRecord:
     email: str
     description: str
     in_bank_id: str
-    avatar_id: str
+    avatar_ids: list[str]
 
 
 class DemoUsersSeeder:
@@ -75,7 +75,7 @@ class DemoUsersSeeder:
                 email=item["email"],
                 description=item["description"],
                 in_bank_id=item["in_bank_id"],
-                avatar_id=item["avatar_id"],
+                avatar_ids=list(item["avatar_ids"]),
             )
             for item in seed_payload["users"][: self._settings.SEED_DEMO_USERS_COUNT]
         ]
@@ -115,7 +115,7 @@ class DemoUsersSeeder:
                 in_bank_id=record.in_bank_id,
                 email=record.email,
                 description=record.description,
-                photo_file_keys=[avatars_by_id[record.avatar_id].key],
+                photo_file_keys=[avatars_by_id[avatar_id].key for avatar_id in record.avatar_ids],
                 android_push_token=None,
                 hashed_password=password_hash,
             )
