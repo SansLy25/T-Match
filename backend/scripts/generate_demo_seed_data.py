@@ -6,6 +6,8 @@ import json
 import random
 import sys
 from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 if str(BASE_DIR) not in sys.path:
@@ -153,258 +155,113 @@ FEMALE_BIOS = [
     "Мечтаю чаще видеть море, находить новые любимые места и близких по духу людей.",
 ]
 
-AVATARS = [
-    {
-        "id": "male-01",
-        "key": "seed-avatars/male-01.jpg",
-        "url": "https://images.pexels.com/photos/20355553/pexels-photo-20355553.jpeg?auto=compress&cs=tinysrgb&w=1080&h=1350&fit=crop",
-    },
-    {
-        "id": "male-02",
-        "key": "seed-avatars/male-02.jpg",
-        "url": "https://images.pexels.com/photos/356147/pexels-photo-356147.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "male-03",
-        "key": "seed-avatars/male-03.jpg",
-        "url": "https://images.pexels.com/photos/18442960/pexels-photo-18442960.jpeg?auto=compress&cs=tinysrgb&w=1200&h=1600&fit=crop",
-    },
-    {
-        "id": "male-04",
-        "key": "seed-avatars/male-04.jpg",
-        "url": "https://images.pexels.com/photos/14868636/pexels-photo-14868636.jpeg?auto=compress&cs=tinysrgb&w=1200&h=900&fit=crop",
-    },
-    {
-        "id": "male-05",
-        "key": "seed-avatars/male-05.jpg",
-        "url": "https://images.pexels.com/photos/27165559/pexels-photo-27165559.jpeg?auto=compress&cs=tinysrgb&w=1024&h=1365&fit=crop",
-    },
-    {
-        "id": "male-06",
-        "key": "seed-avatars/male-06.jpg",
-        "url": "https://images.pexels.com/photos/12291879/pexels-photo-12291879.jpeg?auto=compress&cs=tinysrgb&w=1280&h=960&fit=crop",
-    },
-    {
-        "id": "male-07",
-        "key": "seed-avatars/male-07.jpg",
-        "url": "https://images.pexels.com/photos/17239877/pexels-photo-17239877.jpeg?auto=compress&cs=tinysrgb&w=1000&h=1400&fit=crop",
-    },
-    {
-        "id": "male-08",
-        "key": "seed-avatars/male-08.jpg",
-        "url": "https://images.pexels.com/photos/4674397/pexels-photo-4674397.jpeg?auto=compress&cs=tinysrgb&w=1400&h=1000&fit=crop",
-    },
-    {
-        "id": "male-09",
-        "key": "seed-avatars/male-09.jpg",
-        "url": "https://images.pexels.com/photos/15790180/pexels-photo-15790180.jpeg?auto=compress&cs=tinysrgb&w=960&h=1280&fit=crop",
-    },
-    {
-        "id": "male-10",
-        "key": "seed-avatars/male-10.jpg",
-        "url": "https://images.pexels.com/photos/20380728/pexels-photo-20380728.jpeg?auto=compress&cs=tinysrgb&w=1350&h=1080&fit=crop",
-    },
-    {
-        "id": "male-11",
-        "key": "seed-avatars/male-11.jpg",
-        "url": "https://images.pexels.com/photos/614810/pexels-photo-614810.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "male-12",
-        "key": "seed-avatars/male-12.jpg",
-        "url": "https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "male-13",
-        "key": "seed-avatars/male-13.jpg",
-        "url": "https://images.pexels.com/photos/91227/pexels-photo-91227.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "male-14",
-        "key": "seed-avatars/male-14.jpg",
-        "url": "https://images.pexels.com/photos/2379004/pexels-photo-2379004.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "male-15",
-        "key": "seed-avatars/male-15.jpg",
-        "url": "https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "male-16",
-        "key": "seed-avatars/male-16.jpg",
-        "url": "https://images.pexels.com/photos/936117/pexels-photo-936117.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "male-17",
-        "key": "seed-avatars/male-17.jpg",
-        "url": "https://images.pexels.com/photos/1043474/pexels-photo-1043474.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "male-18",
-        "key": "seed-avatars/male-18.jpg",
-        "url": "https://images.pexels.com/photos/1704488/pexels-photo-1704488.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "male-19",
-        "key": "seed-avatars/male-19.jpg",
-        "url": "https://images.pexels.com/photos/1468379/pexels-photo-1468379.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "male-20",
-        "key": "seed-avatars/male-20.jpg",
-        "url": "https://images.pexels.com/photos/1681010/pexels-photo-1681010.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "male-21",
-        "key": "seed-avatars/male-21.jpg",
-        "url": "https://images.pexels.com/photos/1516680/pexels-photo-1516680.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "male-22",
-        "key": "seed-avatars/male-22.jpg",
-        "url": "https://images.pexels.com/photos/842567/pexels-photo-842567.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "male-23",
-        "key": "seed-avatars/male-23.jpg",
-        "url": "https://images.pexels.com/photos/1680172/pexels-photo-1680172.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "male-24",
-        "key": "seed-avatars/male-24.jpg",
-        "url": "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "male-25",
-        "key": "seed-avatars/male-25.jpg",
-        "url": "https://images.pexels.com/photos/1300402/pexels-photo-1300402.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "female-01",
-        "key": "seed-avatars/female-01.jpg",
-        "url": "https://images.pexels.com/photos/1660696/pexels-photo-1660696.jpeg?auto=compress&cs=tinysrgb&w=900&h=1400&fit=crop",
-    },
-    {
-        "id": "female-02",
-        "key": "seed-avatars/female-02.jpg",
-        "url": "https://images.pexels.com/photos/19256898/pexels-photo-19256898.jpeg?auto=compress&cs=tinysrgb&w=1000&h=1350&fit=crop",
-    },
-    {
-        "id": "female-03",
-        "key": "seed-avatars/female-03.jpg",
-        "url": "https://images.pexels.com/photos/15302315/pexels-photo-15302315.jpeg?auto=compress&cs=tinysrgb&w=1200&h=1600&fit=crop",
-    },
-    {
-        "id": "female-04",
-        "key": "seed-avatars/female-04.jpg",
-        "url": "https://images.pexels.com/photos/247206/pexels-photo-247206.jpeg?auto=compress&cs=tinysrgb&w=1200&h=900&fit=crop",
-    },
-    {
-        "id": "female-05",
-        "key": "seed-avatars/female-05.jpg",
-        "url": "https://images.pexels.com/photos/15302311/pexels-photo-15302311.jpeg?auto=compress&cs=tinysrgb&w=1080&h=1350&fit=crop",
-    },
-    {
-        "id": "female-06",
-        "key": "seed-avatars/female-06.jpg",
-        "url": "https://images.pexels.com/photos/20769916/pexels-photo-20769916.jpeg?auto=compress&cs=tinysrgb&w=1400&h=1000&fit=crop",
-    },
-    {
-        "id": "female-07",
-        "key": "seed-avatars/female-07.jpg",
-        "url": "https://images.pexels.com/photos/16776041/pexels-photo-16776041.jpeg?auto=compress&cs=tinysrgb&w=1000&h=1400&fit=crop",
-    },
-    {
-        "id": "female-08",
-        "key": "seed-avatars/female-08.jpg",
-        "url": "https://images.pexels.com/photos/4078809/pexels-photo-4078809.jpeg?auto=compress&cs=tinysrgb&w=1280&h=960&fit=crop",
-    },
-    {
-        "id": "female-09",
-        "key": "seed-avatars/female-09.jpg",
-        "url": "https://images.pexels.com/photos/26831290/pexels-photo-26831290.jpeg?auto=compress&cs=tinysrgb&w=960&h=1280&fit=crop",
-    },
-    {
-        "id": "female-10",
-        "key": "seed-avatars/female-10.jpg",
-        "url": "https://images.pexels.com/photos/7881256/pexels-photo-7881256.jpeg?auto=compress&cs=tinysrgb&w=1350&h=1080&fit=crop",
-    },
-    {
-        "id": "female-11",
-        "key": "seed-avatars/female-11.jpg",
-        "url": "https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "female-12",
-        "key": "seed-avatars/female-12.jpg",
-        "url": "https://images.pexels.com/photos/415829/pexels-photo-415829.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "female-13",
-        "key": "seed-avatars/female-13.jpg",
-        "url": "https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "female-14",
-        "key": "seed-avatars/female-14.jpg",
-        "url": "https://images.pexels.com/photos/1382731/pexels-photo-1382731.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "female-15",
-        "key": "seed-avatars/female-15.jpg",
-        "url": "https://images.pexels.com/photos/1130626/pexels-photo-1130626.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "female-16",
-        "key": "seed-avatars/female-16.jpg",
-        "url": "https://images.pexels.com/photos/1181686/pexels-photo-1181686.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "female-17",
-        "key": "seed-avatars/female-17.jpg",
-        "url": "https://images.pexels.com/photos/1542085/pexels-photo-1542085.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "female-18",
-        "key": "seed-avatars/female-18.jpg",
-        "url": "https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "female-19",
-        "key": "seed-avatars/female-19.jpg",
-        "url": "https://images.pexels.com/photos/1858175/pexels-photo-1858175.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "female-20",
-        "key": "seed-avatars/female-20.jpg",
-        "url": "https://images.pexels.com/photos/1468378/pexels-photo-1468378.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "female-21",
-        "key": "seed-avatars/female-21.jpg",
-        "url": "https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "female-22",
-        "key": "seed-avatars/female-22.jpg",
-        "url": "https://images.pexels.com/photos/1386604/pexels-photo-1386604.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "female-23",
-        "key": "seed-avatars/female-23.jpg",
-        "url": "https://images.pexels.com/photos/1845534/pexels-photo-1845534.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "female-24",
-        "key": "seed-avatars/female-24.jpg",
-        "url": "https://images.pexels.com/photos/1758144/pexels-photo-1758144.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
-    {
-        "id": "female-25",
-        "key": "seed-avatars/female-25.jpg",
-        "url": "https://images.pexels.com/photos/1065084/pexels-photo-1065084.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
-    },
+MALE_AVATAR_TITLES = [
+    "Ryan_Gosling",
+    "Keanu_Reeves",
+    "Tom_Hardy",
+    "Henry_Cavill",
+    "Chris_Hemsworth",
+    "Robert_Pattinson",
+    "Timothée_Chalamet",
+    "Cillian_Murphy",
+    "Pedro_Pascal",
+    "Michael_B._Jordan",
+    "Chris_Pine",
+    "Sebastian_Stan",
+    "Kit_Harington",
+    "Jason_Momoa",
+    "Jake_Gyllenhaal",
+    "Chris_Pratt",
+    "Austin_Butler",
+    "Dev_Patel",
+    "Zac_Efron",
+    "Andrew_Garfield",
+    "Theo_James",
+    "Regé-Jean_Page",
+    "Paul_Mescal",
+    "Nicholas_Galitzine",
+    "Joseph_Quinn",
 ]
+
+FEMALE_AVATAR_TITLES = [
+    "Margot_Robbie",
+    "Scarlett_Johansson",
+    "Ana_de_Armas",
+    "Emma_Stone",
+    "Zendaya",
+    "Florence_Pugh",
+    "Sydney_Sweeney",
+    "Jenna_Ortega",
+    "Anya_Taylor-Joy",
+    "Gal_Gadot",
+    "Lily_Collins",
+    "Blake_Lively",
+    "Dakota_Johnson",
+    "Kristen_Stewart",
+    "Natalie_Portman",
+    "Emma_Watson",
+    "Alexandra_Daddario",
+    "Megan_Fox",
+    "Jennifer_Lawrence",
+    "Rachel_McAdams",
+    "Selena_Gomez",
+    "Dua_Lipa",
+    "Adria_Arjona",
+    "Phoebe_Dynevor",
+    "Camila_Mendes",
+]
+
+WIKIPEDIA_THUMB_SIZE = 900
+
+
+def _fetch_wikipedia_thumbnails(titles: list[str]) -> dict[str, str]:
+    params = urlencode(
+        {
+            "action": "query",
+            "format": "json",
+            "prop": "pageimages",
+            "piprop": "thumbnail",
+            "pithumbsize": str(WIKIPEDIA_THUMB_SIZE),
+            "titles": "|".join(titles),
+        }
+    )
+    request = Request(
+        f"https://en.wikipedia.org/w/api.php?{params}",
+        headers={"User-Agent": "prod-template-26 demo seed generator"},
+    )
+    with urlopen(request, timeout=30) as response:
+        payload = json.load(response)
+
+    image_urls: dict[str, str] = {}
+    for page in payload["query"]["pages"].values():
+        title = page.get("title")
+        thumbnail = page.get("thumbnail", {})
+        source = thumbnail.get("source")
+        if isinstance(title, str) and isinstance(source, str):
+            image_urls[title.replace(" ", "_")] = source
+    return image_urls
+
+
+def build_avatars() -> list[dict[str, str]]:
+    titles = MALE_AVATAR_TITLES + FEMALE_AVATAR_TITLES
+    image_urls = _fetch_wikipedia_thumbnails(titles)
+
+    avatars: list[dict[str, str]] = []
+    for prefix, title_group in (("male", MALE_AVATAR_TITLES), ("female", FEMALE_AVATAR_TITLES)):
+        for index, title in enumerate(title_group, start=1):
+            image_url = image_urls.get(title)
+            if image_url is None:
+                msg = f"Could not fetch thumbnail for Wikipedia page {title}"
+                raise RuntimeError(msg)
+            avatars.append(
+                {
+                    "id": f"{prefix}-{index:02d}",
+                    "key": f"seed-avatars/{prefix}-{index:02d}.jpg",
+                    "url": image_url,
+                }
+            )
+
+    return avatars
 
 
 def parse_args() -> argparse.Namespace:
@@ -439,11 +296,11 @@ async def collect_in_bank_ids(count: int) -> list[str]:
     return unique_ids
 
 
-def build_users(in_bank_ids: list[str]) -> list[dict[str, object]]:
+def build_users(in_bank_ids: list[str], avatars: list[dict[str, str]]) -> list[dict[str, object]]:
     rng = random.Random(20260316)
     users: list[dict[str, object]] = []
-    male_avatar_ids = [avatar["id"] for avatar in AVATARS if avatar["id"].startswith("male-")]
-    female_avatar_ids = [avatar["id"] for avatar in AVATARS if avatar["id"].startswith("female-")]
+    male_avatar_ids = [avatar["id"] for avatar in avatars if avatar["id"].startswith("male-")]
+    female_avatar_ids = [avatar["id"] for avatar in avatars if avatar["id"].startswith("female-")]
 
     for index, in_bank_id in enumerate(in_bank_ids, start=1):
         is_male = index % 2 == 1
@@ -475,9 +332,10 @@ def main() -> None:
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
     in_bank_ids = asyncio.run(collect_in_bank_ids(args.count))
+    avatars = build_avatars()
     payload = {
-        "avatars": AVATARS,
-        "users": build_users(in_bank_ids),
+        "avatars": avatars,
+        "users": build_users(in_bank_ids, avatars),
     }
 
     with args.output.open("w", encoding="utf-8") as output_file:
