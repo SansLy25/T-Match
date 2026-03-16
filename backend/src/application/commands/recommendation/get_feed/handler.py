@@ -128,7 +128,7 @@ class GetFeedUsecase:
                     city=user.city,
                     description=user.description,
                     photo_file_keys=user.photo_file_keys,
-                    tags=recommendation.candidate_top_tags,
+                    tags=recommendation.candidate_user_tags,
                     explanation=recommendation.explanation_preview,
                 ),
                 user.in_bank_id,

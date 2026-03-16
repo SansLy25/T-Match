@@ -221,7 +221,7 @@ class AiohttpMLService(MLService):
                     MLRecommendation(
                         in_bank_id=card,
                         explanation_preview=[],
-                        candidate_top_tags=[],
+                        candidate_user_tags=[],
                     )
                 )
                 continue
@@ -232,7 +232,7 @@ class AiohttpMLService(MLService):
                     MLRecommendation(
                         in_bank_id=str(candidate_id),
                         explanation_preview=list(card.get("explanation_preview", [])),
-                        candidate_top_tags=list(card.get("candidate_top_tags", [])),
+                        candidate_user_tags=list(card.get("candidate_user_tags", [])),
                     )
                 )
 

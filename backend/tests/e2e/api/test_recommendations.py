@@ -82,12 +82,12 @@ def test_register_login_profile_and_recommendations_e2e(client, mock_ml_service)
         MLRecommendation(
             in_bank_id=FEMALE_IN_BANK_ID,
             explanation_preview=["shared cafes", "same tempo"],
-            candidate_top_tags=["кофе", "прогулки"],
+            candidate_user_tags=["кофе", "прогулки"],
         ),
         MLRecommendation(
             in_bank_id=SECOND_FEMALE_IN_BANK_ID,
             explanation_preview=["likes travel"],
-            candidate_top_tags=["путешествия"],
+            candidate_user_tags=["путешествия"],
         ),
     ]
 
@@ -168,12 +168,12 @@ def test_recommendations_filter_same_gender_even_when_ml_returns_them(client, mo
         MLRecommendation(
             in_bank_id=SECOND_FEMALE_IN_BANK_ID,
             explanation_preview=["same gender should be filtered"],
-            candidate_top_tags=["ignored"],
+            candidate_user_tags=["ignored"],
         ),
         MLRecommendation(
             in_bank_id=MALE_IN_BANK_ID,
             explanation_preview=["valid match"],
-            candidate_top_tags=["спорт", "книги"],
+            candidate_user_tags=["спорт", "книги"],
         ),
     ]
 

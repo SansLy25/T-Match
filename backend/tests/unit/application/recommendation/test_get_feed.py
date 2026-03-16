@@ -41,12 +41,12 @@ class TestGetFeedUsecase:
                 MLRecommendation(
                     in_bank_id="M001",
                     explanation_preview=["same tastes"],
-                    candidate_top_tags=["coffee", "travel"],
+                    candidate_user_tags=["coffee", "travel"],
                 ),
                 MLRecommendation(
                     in_bank_id="F002",
                     explanation_preview=["ignored"],
-                    candidate_top_tags=["ignored"],
+                    candidate_user_tags=["ignored"],
                 ),
             ]
         )
@@ -88,12 +88,12 @@ class TestGetFeedUsecase:
                 MLRecommendation(
                     in_bank_id="M001",
                     explanation_preview=["viewed"],
-                    candidate_top_tags=["old"],
+                    candidate_user_tags=["old"],
                 ),
                 MLRecommendation(
                     in_bank_id="M002",
                     explanation_preview=["fresh"],
-                    candidate_top_tags=["new"],
+                    candidate_user_tags=["new"],
                 ),
             ]
         )
@@ -133,7 +133,7 @@ class TestGetFeedUsecase:
                 MLRecommendation(
                     in_bank_id="M001",
                     explanation_preview=["new"],
-                    candidate_top_tags=["tag-1"],
+                    candidate_user_tags=["tag-1"],
                 )
             ]
         )
@@ -166,7 +166,7 @@ class TestGetFeedUsecase:
                 MLRecommendation(
                     in_bank_id="M001",
                     explanation_preview=["unused"],
-                    candidate_top_tags=["unused"],
+                    candidate_user_tags=["unused"],
                 )
             ]
         )
@@ -229,7 +229,7 @@ class TestGetFeedUsecase:
                 MLRecommendation(
                     in_bank_id=f"M{i:03d}",
                     explanation_preview=[f"reason-{i}"],
-                    candidate_top_tags=[f"tag-{i}"],
+                    candidate_user_tags=[f"tag-{i}"],
                 )
                 for i in range(20)
             ]
@@ -240,7 +240,7 @@ class TestGetFeedUsecase:
                 MLRecommendation(
                     in_bank_id=f"M{i:03d}",
                     explanation_preview=[f"reason-{i}"],
-                    candidate_top_tags=[f"tag-{i}"],
+                    candidate_user_tags=[f"tag-{i}"],
                 )
                 for i in range(20)
             ]
@@ -314,17 +314,17 @@ class TestGetFeedUsecase:
                 MLRecommendation(
                     in_bank_id="M001",
                     explanation_preview=["liked"],
-                    candidate_top_tags=["liked"],
+                    candidate_user_tags=["liked"],
                 ),
                 MLRecommendation(
                     in_bank_id="M002",
                     explanation_preview=["blocked"],
-                    candidate_top_tags=["blocked"],
+                    candidate_user_tags=["blocked"],
                 ),
                 MLRecommendation(
                     in_bank_id="M003",
                     explanation_preview=["fresh"],
-                    candidate_top_tags=["fresh"],
+                    candidate_user_tags=["fresh"],
                 ),
             ]
         )
@@ -386,12 +386,12 @@ class TestGetFeedUsecase:
                 MLRecommendation(
                     in_bank_id="M001",
                     explanation_preview=["restricted"],
-                    candidate_top_tags=["restricted"],
+                    candidate_user_tags=["restricted"],
                 ),
                 MLRecommendation(
                     in_bank_id="M002",
                     explanation_preview=["fresh"],
-                    candidate_top_tags=["fresh"],
+                    candidate_user_tags=["fresh"],
                 ),
             ]
         )
