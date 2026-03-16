@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     REPORT_RESTRICTION_WINDOW_MINUTES: int = 10
 
     SEED_DEMO_USERS_ON_STARTUP: bool = True
-    SEED_DEMO_USERS_COUNT: int = 150
+    SEED_DEMO_USERS_COUNT: int = 1000
     SEED_DEMO_USERS_PASSWORD: SecretStr = SecretStr("Password123!")
     SEED_DEMO_USERS_REGISTER_IN_ML: bool = True
     SEED_DEMO_USERS_ML_CONCURRENCY: int = 20

@@ -18,104 +18,139 @@ from src.infrastructure.config.settings import Settings
 from src.infrastructure.persistence.postgres.models.transaction import TransactionModel
 
 MALE_FIRST_NAMES = [
-    "Alexander",
-    "Maxim",
-    "Artem",
-    "Dmitry",
-    "Nikita",
-    "Ilya",
-    "Roman",
-    "Kirill",
-    "Egor",
-    "Andrey",
-    "Pavel",
-    "Denis",
-    "Oleg",
-    "Sergey",
-    "Ivan",
+    "Александр",
+    "Максим",
+    "Артем",
+    "Дмитрий",
+    "Никита",
+    "Илья",
+    "Роман",
+    "Кирилл",
+    "Егор",
+    "Андрей",
+    "Павел",
+    "Денис",
+    "Олег",
+    "Сергей",
+    "Иван",
+    "Михаил",
+    "Алексей",
+    "Владислав",
+    "Тимур",
+    "Антон",
+    "Матвей",
+    "Глеб",
+    "Степан",
+    "Ярослав",
+    "Виктор",
 ]
 
 FEMALE_FIRST_NAMES = [
-    "Anna",
-    "Maria",
-    "Elena",
-    "Daria",
-    "Sofia",
-    "Polina",
-    "Alina",
-    "Ekaterina",
-    "Yulia",
-    "Irina",
-    "Olga",
-    "Natalia",
-    "Ksenia",
-    "Veronika",
-    "Valeria",
+    "Анна",
+    "Мария",
+    "Елена",
+    "Дарья",
+    "София",
+    "Полина",
+    "Алина",
+    "Екатерина",
+    "Юлия",
+    "Ирина",
+    "Ольга",
+    "Наталья",
+    "Ксения",
+    "Вероника",
+    "Валерия",
+    "Анастасия",
+    "Татьяна",
+    "Марина",
+    "Ева",
+    "Ульяна",
+    "Кира",
+    "Виктория",
+    "Карина",
+    "Лилия",
+    "Диана",
 ]
 
 MALE_LAST_NAMES = [
-    "Volkov",
-    "Morozov",
-    "Sokolov",
-    "Lebedev",
-    "Kozlov",
-    "Novikov",
-    "Mikhailov",
-    "Fedorov",
-    "Stepanov",
-    "Bogdanov",
+    "Волков",
+    "Морозов",
+    "Соколов",
+    "Лебедев",
+    "Козлов",
+    "Новиков",
+    "Михайлов",
+    "Федоров",
+    "Степанов",
+    "Богданов",
+    "Павлов",
+    "Орлов",
+    "Беляев",
+    "Крылов",
+    "Громов",
 ]
 
 FEMALE_LAST_NAMES = [
-    "Volkova",
-    "Morozova",
-    "Sokolova",
-    "Lebedeva",
-    "Kozlova",
-    "Novikova",
-    "Mikhailova",
-    "Fedorova",
-    "Stepanova",
-    "Bogdanova",
+    "Волкова",
+    "Морозова",
+    "Соколова",
+    "Лебедева",
+    "Козлова",
+    "Новикова",
+    "Михайлова",
+    "Федорова",
+    "Степанова",
+    "Богданова",
+    "Павлова",
+    "Орлова",
+    "Беляева",
+    "Крылова",
+    "Громова",
 ]
 
 CITIES = [
-    "Moscow",
-    "Saint Petersburg",
-    "Kazan",
-    "Yekaterinburg",
-    "Novosibirsk",
-    "Sochi",
-    "Nizhny Novgorod",
-    "Samara",
-    "Rostov-on-Don",
-    "Krasnodar",
+    "Москва",
+    "Санкт-Петербург",
+    "Казань",
+    "Екатеринбург",
+    "Новосибирск",
+    "Сочи",
+    "Нижний Новгород",
+    "Самара",
+    "Ростов-на-Дону",
+    "Краснодар",
+    "Тюмень",
+    "Уфа",
+    "Калининград",
+    "Владивосток",
+    "Пермь",
 ]
 
 MALE_BIOS = [
-    "Product engineer, weekend runner, and a patient coffee explorer.",
-    "Builds systems by day, cooks pasta by night, travels whenever possible.",
-    "Enjoys mountain trails, live jazz, and conversations without small talk.",
-    "Works in tech, values calm mornings, books, and honest people.",
-    "Can spend hours choosing a playlist for a road trip and still be late.",
-    "Football fan, museum walker, and serial saver of good restaurant pins.",
-    "Usually found between a laptop, a gym bag, and a boarding pass.",
-    "Likes long city walks, specialty coffee, and learning new things fast.",
-    "Design-minded analyst with a weakness for bakeries and old cinemas.",
-    "Quiet at first, funny later, reliable always.",
+    "Люблю долгие прогулки по городу, хороший кофе и разговоры без спешки.",
+    "Работаю в IT, по выходным бегаю, а вечером могу сорваться в новый ресторан.",
+    "Ценю спокойствие, чувство юмора и людей, с которыми легко быть собой.",
+    "Собираю плейлисты под любое настроение и умею планировать спонтанные поездки.",
+    "Иногда выбираю между тренировкой, театром и билетом в новый город.",
+    "За уютные завтраки, живые разговоры и красивые маршруты без навигатора.",
+    "Люблю горы, джаз, книги и людей, которые умеют удивлять без лишнего шума.",
+    "Могу полчаса выбирать десерт, зато с фильмом и музыкой определяюсь быстро.",
+    "Серьезный в делах, легкий в общении, особенно если рядом вкусная еда.",
+    "Уважаю инициативу, искренность и планы, которые неожиданно становятся лучшими.",
 ]
 
 FEMALE_BIOS = [
-    "Enjoys galleries, long breakfasts, and people who can hold a conversation.",
-    "Works in digital, loves cozy trips, and never skips dessert.",
-    "Values wit, initiative, and a well-planned spontaneous weekend.",
-    "Into yoga, documentaries, and small places with very good food.",
-    "Can talk about books, travel routes, and why playlists matter.",
-    "Builds products, drinks cappuccino, and keeps a list of dream cities.",
-    "Likes smart humor, flowers, and evenings that turn into long walks.",
-    "Often choosing between a flight, a concert, and a new recipe.",
-    "Warm, attentive, and very serious about finding the best matcha in town.",
-    "Prefers depth over noise and real people over perfect profiles.",
+    "Люблю уютные завтраки, долгие прогулки и людей, которые умеют слушать.",
+    "Работаю в digital, обожаю спонтанные поездки и всегда знаю, где лучший десерт.",
+    "За теплые разговоры, умный юмор и планы, которые рождаются в последний момент.",
+    "Могу обсуждать книги, путешествия и новые места до поздней ночи.",
+    "Люблю йогу, красивые выставки и вечера, которые заканчиваются прогулкой.",
+    "Собираю идеи для маленьких путешествий и верю, что химия важнее идеальности.",
+    "Ценю глубину, мягкость и людей, с которыми спокойно уже через пять минут.",
+    "Умею работать быстро, отдыхать красиво и вдохновляться простыми вещами.",
+    "Люблю живую музыку, кофе навынос и честные разговоры без масок.",
+    "Мечтаю чаще видеть море, находить новые любимые места и близких по духу людей.",
 ]
 
 AVATARS = [
@@ -170,6 +205,81 @@ AVATARS = [
         "url": "https://images.pexels.com/photos/20380728/pexels-photo-20380728.jpeg?auto=compress&cs=tinysrgb&w=1350&h=1080&fit=crop",
     },
     {
+        "id": "male-11",
+        "key": "seed-avatars/male-11.jpg",
+        "url": "https://images.pexels.com/photos/614810/pexels-photo-614810.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "male-12",
+        "key": "seed-avatars/male-12.jpg",
+        "url": "https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "male-13",
+        "key": "seed-avatars/male-13.jpg",
+        "url": "https://images.pexels.com/photos/91227/pexels-photo-91227.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "male-14",
+        "key": "seed-avatars/male-14.jpg",
+        "url": "https://images.pexels.com/photos/2379004/pexels-photo-2379004.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "male-15",
+        "key": "seed-avatars/male-15.jpg",
+        "url": "https://images.pexels.com/photos/2182970/pexels-photo-2182970.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "male-16",
+        "key": "seed-avatars/male-16.jpg",
+        "url": "https://images.pexels.com/photos/936117/pexels-photo-936117.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "male-17",
+        "key": "seed-avatars/male-17.jpg",
+        "url": "https://images.pexels.com/photos/1043474/pexels-photo-1043474.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "male-18",
+        "key": "seed-avatars/male-18.jpg",
+        "url": "https://images.pexels.com/photos/1704488/pexels-photo-1704488.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "male-19",
+        "key": "seed-avatars/male-19.jpg",
+        "url": "https://images.pexels.com/photos/1468379/pexels-photo-1468379.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "male-20",
+        "key": "seed-avatars/male-20.jpg",
+        "url": "https://images.pexels.com/photos/1681010/pexels-photo-1681010.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "male-21",
+        "key": "seed-avatars/male-21.jpg",
+        "url": "https://images.pexels.com/photos/1516680/pexels-photo-1516680.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "male-22",
+        "key": "seed-avatars/male-22.jpg",
+        "url": "https://images.pexels.com/photos/842567/pexels-photo-842567.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "male-23",
+        "key": "seed-avatars/male-23.jpg",
+        "url": "https://images.pexels.com/photos/1680172/pexels-photo-1680172.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "male-24",
+        "key": "seed-avatars/male-24.jpg",
+        "url": "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "male-25",
+        "key": "seed-avatars/male-25.jpg",
+        "url": "https://images.pexels.com/photos/1300402/pexels-photo-1300402.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
         "id": "female-01",
         "key": "seed-avatars/female-01.jpg",
         "url": "https://images.pexels.com/photos/1660696/pexels-photo-1660696.jpeg?auto=compress&cs=tinysrgb&w=900&h=1400&fit=crop",
@@ -219,12 +329,87 @@ AVATARS = [
         "key": "seed-avatars/female-10.jpg",
         "url": "https://images.pexels.com/photos/7881256/pexels-photo-7881256.jpeg?auto=compress&cs=tinysrgb&w=1350&h=1080&fit=crop",
     },
+    {
+        "id": "female-11",
+        "key": "seed-avatars/female-11.jpg",
+        "url": "https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "female-12",
+        "key": "seed-avatars/female-12.jpg",
+        "url": "https://images.pexels.com/photos/415829/pexels-photo-415829.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "female-13",
+        "key": "seed-avatars/female-13.jpg",
+        "url": "https://images.pexels.com/photos/1036623/pexels-photo-1036623.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "female-14",
+        "key": "seed-avatars/female-14.jpg",
+        "url": "https://images.pexels.com/photos/1382731/pexels-photo-1382731.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "female-15",
+        "key": "seed-avatars/female-15.jpg",
+        "url": "https://images.pexels.com/photos/1130626/pexels-photo-1130626.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "female-16",
+        "key": "seed-avatars/female-16.jpg",
+        "url": "https://images.pexels.com/photos/1181686/pexels-photo-1181686.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "female-17",
+        "key": "seed-avatars/female-17.jpg",
+        "url": "https://images.pexels.com/photos/1542085/pexels-photo-1542085.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "female-18",
+        "key": "seed-avatars/female-18.jpg",
+        "url": "https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "female-19",
+        "key": "seed-avatars/female-19.jpg",
+        "url": "https://images.pexels.com/photos/1858175/pexels-photo-1858175.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "female-20",
+        "key": "seed-avatars/female-20.jpg",
+        "url": "https://images.pexels.com/photos/1468378/pexels-photo-1468378.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "female-21",
+        "key": "seed-avatars/female-21.jpg",
+        "url": "https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "female-22",
+        "key": "seed-avatars/female-22.jpg",
+        "url": "https://images.pexels.com/photos/1386604/pexels-photo-1386604.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "female-23",
+        "key": "seed-avatars/female-23.jpg",
+        "url": "https://images.pexels.com/photos/1845534/pexels-photo-1845534.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "female-24",
+        "key": "seed-avatars/female-24.jpg",
+        "url": "https://images.pexels.com/photos/1758144/pexels-photo-1758144.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
+    {
+        "id": "female-25",
+        "key": "seed-avatars/female-25.jpg",
+        "url": "https://images.pexels.com/photos/1065084/pexels-photo-1065084.jpeg?auto=compress&cs=tinysrgb&w=900&h=1200&fit=crop",
+    },
 ]
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--count", type=int, default=150)
+    parser.add_argument("--count", type=int, default=1000)
     parser.add_argument(
         "--output",
         type=Path,
@@ -234,7 +419,7 @@ def parse_args() -> argparse.Namespace:
 
 
 async def collect_in_bank_ids(count: int) -> list[str]:
-    settings = Settings() # pyright: ignore[reportCallIssue]
+    settings = Settings()  # pyright: ignore[reportCallIssue]
     engine = create_async_engine(settings.database_url.get_secret_value())
     try:
         async with engine.connect() as connection:
@@ -255,7 +440,7 @@ async def collect_in_bank_ids(count: int) -> list[str]:
 
 
 def build_users(in_bank_ids: list[str]) -> list[dict[str, object]]:
-    rng = random.Random(20260314)
+    rng = random.Random(20260316)
     users: list[dict[str, object]] = []
     male_avatar_ids = [avatar["id"] for avatar in AVATARS if avatar["id"].startswith("male-")]
     female_avatar_ids = [avatar["id"] for avatar in AVATARS if avatar["id"].startswith("female-")]
@@ -273,9 +458,9 @@ def build_users(in_bank_ids: list[str]) -> list[dict[str, object]]:
                 "first_name": first_name,
                 "second_name": second_name,
                 "gender": "MALE" if is_male else "FEMALE",
-                "age": rng.randint(20, 37),
+                "age": rng.randint(20, 39),
                 "city": city,
-                "email": f"seed.user.{index:03d}@example.com",
+                "email": f"seed.user.{index:04d}@example.com",
                 "description": description,
                 "in_bank_id": in_bank_id,
                 "avatar_id": avatar_id,
@@ -296,7 +481,7 @@ def main() -> None:
     }
 
     with args.output.open("w", encoding="utf-8") as output_file:
-        json.dump(payload, output_file, ensure_ascii=True, indent=2)
+        json.dump(payload, output_file, ensure_ascii=False, indent=2)
         output_file.write("\n")
 
 
