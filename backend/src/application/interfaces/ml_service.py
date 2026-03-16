@@ -15,6 +15,12 @@ class MLRecommendation:
 
 
 @dataclass(frozen=True)
+class MLUserRegistration:
+    user: "User"
+    transactions: list["Transaction"]
+
+
+@dataclass(frozen=True)
 class MLRecommendationResult:
     used: bool
     recommendations: list[MLRecommendation]
@@ -32,6 +38,8 @@ class EventType(StrEnum):
 
 class MLService(Protocol):
     async def register_user(self, user: "User", transactions: list["Transaction"]) -> None: ...
+
+    async def register_users_batch(self, registrations: list[MLUserRegistration]) -> None: ...
 
     async def ingest_transactions(self, in_bank_id: str, transactions: list["Transaction"]) -> None: ...
 

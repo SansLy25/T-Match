@@ -15,7 +15,13 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.domain.common.exceptions import BaseDomainError
-from src.application.interfaces.ml_service import EventType, MLRecommendation, MLRecommendationResult, MLService
+from src.application.interfaces.ml_service import (
+    EventType,
+    MLRecommendation,
+    MLRecommendationResult,
+    MLService,
+    MLUserRegistration,
+)
 from src.domain.user.entities.transaction import Transaction
 from src.domain.user.entities.user import User
 
@@ -64,11 +70,15 @@ class RegisterMLCall:
 class MockMLService(MLService):
     def __init__(self) -> None:
         self.register_calls: list[RegisterMLCall] = []
+        self.batch_register_calls: list[list[MLUserRegistration]] = []
         self.recommendations_by_user: dict[str, list[MLRecommendation]] = {}
         self.available = True
 
     async def register_user(self, user: User, transactions: list[Transaction]) -> None:
         self.register_calls.append(RegisterMLCall(user=user, transactions=transactions))
+
+    async def register_users_batch(self, registrations: list[MLUserRegistration]) -> None:
+        self.batch_register_calls.append(registrations)
 
     async def ingest_transactions(self, in_bank_id: str, transactions: list[Transaction]) -> None:
         _ = (in_bank_id, transactions)

@@ -34,6 +34,7 @@ class Settings(BaseSettings):
 
     ML_SERVICE_URL: str
     ML_REGISTER_USER_PATH: str = "/v2/users/register"
+    ML_REGISTER_USERS_BATCH_PATH: str = "/v2/users/register/batch"
     ML_INGEST_PATH: str = "/v2/ingest/transactions/batch"
     ML_RECOMMENDATIONS_PATH: str = "/v2/inference"
     ML_EVENTS_PATH: str = "/v2/ingest/interactions/event"
@@ -52,6 +53,7 @@ class Settings(BaseSettings):
     SEED_DEMO_USERS_PASSWORD: SecretStr = SecretStr("Password123!")
     SEED_DEMO_USERS_REGISTER_IN_ML: bool = True
     SEED_DEMO_USERS_ML_CONCURRENCY: int = 20
+    SEED_DEMO_USERS_ML_BATCH_SIZE: int = 200
 
     @property
     def database_url(self) -> SecretStr:

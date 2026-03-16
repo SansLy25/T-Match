@@ -12,7 +12,7 @@ from botocore.exceptions import ClientError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from uuid6 import uuid7
 
-from src.application.interfaces.ml_service import MLService
+from src.application.interfaces.ml_service import MLService, MLUserRegistration
 from src.application.interfaces.password_hasher import PasswordHasher
 from src.domain.user.entities.user import User
 from src.domain.user.enums import Gender
@@ -200,13 +200,22 @@ class DemoUsersSeeder:
                 [user.in_bank_id for user in users]
             )
 
+        registrations = [
+            MLUserRegistration(
+                user=user,
+                transactions=transactions_by_bank_id.get(user.in_bank_id, []),
+            )
+            for user in users
+        ]
+        batch_size = self._settings.SEED_DEMO_USERS_ML_BATCH_SIZE
+        batches = [
+            registrations[index : index + batch_size]
+            for index in range(0, len(registrations), batch_size)
+        ]
         semaphore = asyncio.Semaphore(self._settings.SEED_DEMO_USERS_ML_CONCURRENCY)
 
-        async def register(user: User) -> None:
+        async def register_batch(batch: list[MLUserRegistration]) -> None:
             async with semaphore:
-                await self._ml_service.register_user(
-                    user,
-                    transactions_by_bank_id.get(user.in_bank_id, []),
-                )
+                await self._ml_service.register_users_batch(batch)
 
-        await asyncio.gather(*(register(user) for user in users))
+        await asyncio.gather(*(register_batch(batch) for batch in batches))

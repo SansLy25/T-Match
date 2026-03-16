@@ -10,6 +10,7 @@ from src.application.interfaces.ml_service import (
     MLRecommendation,
     MLRecommendationResult,
     MLService,
+    MLUserRegistration,
 )
 from src.domain.user.entities.transaction import Transaction
 from src.domain.user.entities.user import User
@@ -24,6 +25,7 @@ class AiohttpMLService(MLService):
         base_url: str,
         session: aiohttp.ClientSession,
         register_user_path: str,
+        register_users_batch_path: str,
         ingest_path: str,
         recommendations_path: str,
         events_path: str,
@@ -33,6 +35,7 @@ class AiohttpMLService(MLService):
         self._base_url = base_url.rstrip("/")
         self._session = session
         self._register_user_path = register_user_path
+        self._register_users_batch_path = register_users_batch_path
         self._ingest_path = ingest_path
         self._recommendations_path = recommendations_path
         self._events_path = events_path
@@ -41,17 +44,7 @@ class AiohttpMLService(MLService):
 
     @override
     async def register_user(self, user: User, transactions: list[Transaction]) -> None:
-        payload = {
-            "user_id": user.in_bank_id,
-            "display_name": f"{user.first_name} {user.second_name}",
-            "age": user.age,
-            "bio": user.description,
-            "gender": str(user.gender).lower(),
-            "photo_url": self._build_photo_url(user),
-            "party_rk": user.in_bank_id,
-            "lifestyle_tags": [],
-            "initial_transactions": self._build_transaction_records(transactions),
-        }
+        payload = self._build_register_user_payload(user, transactions)
         url = self._base_url + self._register_user_path
         try:
             async with self._session.post(url, json=payload, timeout=self._timeout) as resp:
@@ -60,6 +53,26 @@ class AiohttpMLService(MLService):
                     logger.warning("ML user registration failed: status=%s body=%s", resp.status, text)
         except (aiohttp.ClientError, asyncio.TimeoutError):
             logger.exception("ML user registration error for in_bank_id=%s", user.in_bank_id)
+
+    @override
+    async def register_users_batch(self, registrations: list[MLUserRegistration]) -> None:
+        if not registrations:
+            return
+
+        payload = {
+            "users": [
+                self._build_register_user_payload(registration.user, registration.transactions)
+                for registration in registrations
+            ]
+        }
+        url = self._base_url + self._register_users_batch_path
+        try:
+            async with self._session.post(url, json=payload, timeout=self._timeout) as resp:
+                if resp.status >= 400:  # noqa: PLR2004
+                    text = await resp.text()
+                    logger.warning("ML batch user registration failed: status=%s body=%s", resp.status, text)
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            logger.exception("ML batch user registration error for users_count=%s", len(registrations))
 
     @override
     async def ingest_transactions(self, in_bank_id: str, transactions: list[Transaction]) -> None:
@@ -160,6 +173,22 @@ class AiohttpMLService(MLService):
                 )
 
         return recommendations
+
+    def _build_register_user_payload(
+        self,
+        user: User,
+        transactions: list[Transaction],
+    ) -> dict[str, Any]:
+        return {
+            "user_id": user.in_bank_id,
+            "display_name": f"{user.first_name} {user.second_name}",
+            "age": user.age,
+            "bio": user.description,
+            "gender": str(user.gender).lower(),
+            "photo_url": self._build_photo_url(user),
+            "party_rk": user.in_bank_id,
+            "initial_transactions": self._build_transaction_records(transactions),
+        }
 
     def _build_transaction_records(self, transactions: list[Transaction]) -> list[dict[str, str]]:
         ordered_transactions = sorted(

@@ -25,6 +25,7 @@ class MLServiceProvider(Provider):
             base_url=settings.ML_SERVICE_URL,
             session=session,
             register_user_path=settings.ML_REGISTER_USER_PATH,
+            register_users_batch_path=settings.ML_REGISTER_USERS_BATCH_PATH,
             ingest_path=settings.ML_INGEST_PATH,
             recommendations_path=settings.ML_RECOMMENDATIONS_PATH,
             events_path=settings.ML_EVENTS_PATH,
