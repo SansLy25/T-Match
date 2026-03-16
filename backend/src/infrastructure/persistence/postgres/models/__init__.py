@@ -1,3 +1,4 @@
+from src.infrastructure.persistence.postgres.models.audit_event import AuditEventModel
 from src.infrastructure.persistence.postgres.models.base import Base
 from src.infrastructure.persistence.postgres.models.chat import ChatModel
 from src.infrastructure.persistence.postgres.models.chat_message import ChatMessageModel
@@ -11,6 +12,7 @@ from src.infrastructure.persistence.postgres.models.viewed_profile import Viewed
 
 __all__ = [
     "Base",
+    "AuditEventModel",
     "ChatMessageModel",
     "ChatModel",
     "MatchModel",

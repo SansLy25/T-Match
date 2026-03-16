@@ -41,6 +41,7 @@ def mock_uow() -> MagicMock:
     uow.users = AsyncMock()
     uow.refresh_tokens = AsyncMock()
     uow.viewed_profiles = AsyncMock()
+    uow.audit_events = AsyncMock()
     uow.user_actions = AsyncMock()
     uow.user_reports = AsyncMock()
     uow.matches = AsyncMock()

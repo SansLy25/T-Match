@@ -11,6 +11,8 @@ from src.application.commands.interaction.report_user.dto import ReportUserInput
 from src.application.commands.interaction.report_user.handler import ReportUserUsecase
 from src.application.commands.interaction.unblock_user.dto import UnblockUserInput
 from src.application.commands.interaction.unblock_user.handler import UnblockUserUsecase
+from src.application.queries.interaction.list_audit.dto import ListAuditEventsInput
+from src.application.queries.interaction.list_audit.interface import ListAuditEventsQueryHandlerInterface
 from src.application.queries.interaction.list_incoming_likes.dto import ListIncomingLikesInput
 from src.application.queries.interaction.list_incoming_likes.handler import (
     ListIncomingLikesUsecase,
@@ -19,6 +21,7 @@ from src.application.queries.interaction.list_matches.dto import ListMatchesInpu
 from src.application.queries.interaction.list_matches.interface import ListMatchesQueryHandlerInterface
 from src.presentation.api.dependencies.security import CurrentUserId
 from src.presentation.api.schemas.interaction import (
+    AuditEventReadSchema,
     IncomingLikeReadSchema,
     InteractionTargetSchema,
     LikeUserResultSchema,
@@ -101,6 +104,37 @@ async def list_incoming_likes(
             created_at=like.created_at,
         )
         for like in result
+    ]
+
+
+@router.get(
+    "/audit",
+    status_code=status.HTTP_200_OK,
+    tags=["Взаимодействия"],
+    summary="Получить историю ключевых событий",
+    description=(
+        "Возвращает историю ключевых событий для текущего пользователя: входящие лайки, мэтчи, "
+        "блокировки, разблокировки и жалобы. Список отсортирован по убыванию времени события."
+    ),
+    response_description="Список ключевых событий в истории пользователя.",
+    responses={
+        200: {"description": "История событий успешно получена."},
+        401: {"description": "Пользователь не авторизован."},
+    },
+)
+async def list_audit_events(
+    user_id: CurrentUserId,
+    query_handler: FromDishka[ListAuditEventsQueryHandlerInterface],
+) -> list[AuditEventReadSchema]:
+    result = await query_handler.execute(ListAuditEventsInput(user_id=user_id.value))
+    return [
+        AuditEventReadSchema(
+            event_type=event.event_type,
+            title=event.title,
+            description=event.description,
+            created_at=event.created_at,
+        )
+        for event in result
     ]
 
 

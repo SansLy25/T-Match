@@ -17,9 +17,10 @@ from src.domain.chat.entities.chat import Chat
 from src.domain.chat.enums import ChatStatus
 from src.domain.user.exceptions import UserNotFoundError
 from src.domain.interaction.entities.match import Match
-from src.domain.interaction.enums import UserActionType
+from src.domain.interaction.enums import AuditEventType, UserActionType
 from src.domain.interaction.exceptions import InvalidInteractionError, UserInteractionRestrictedError
 from src.domain.interaction.services import (
+    AuditEventService,
     BlockActionService,
     DislikeActionService,
     InteractionPolicyService,
@@ -42,6 +43,7 @@ class TestInteractionUsecases:
         ml_service.send_event = AsyncMock()
         return {
             "uow": uow,
+            "audit_event_service": AuditEventService(),
             "interaction_policy": InteractionPolicyService(),
             "report_safety": ReportSafetyService(),
             "like_action_service": LikeActionService(),
@@ -69,6 +71,7 @@ class TestInteractionUsecases:
         ml_service.send_event = AsyncMock()
         return {
             "uow": uow,
+            "audit_event_service": AuditEventService(),
             "interaction_policy": InteractionPolicyService(),
             "report_safety": ReportSafetyService(),
             "block_action_service": BlockActionService(),
@@ -82,6 +85,7 @@ class TestInteractionUsecases:
         ml_service.send_event = AsyncMock()
         return {
             "uow": uow,
+            "audit_event_service": AuditEventService(),
             "interaction_policy": InteractionPolicyService(),
             "report_safety": ReportSafetyService(),
             "unblock_action_service": UnblockActionService(),
@@ -103,7 +107,10 @@ class TestInteractionUsecases:
             ]
         )
 
-        usecase = LikeUserUsecase(**self._make_kwargs(uow))
+        kwargs = self._make_kwargs(uow)
+        push_service = kwargs["push_notification_service"]
+        ml_service = kwargs["ml_service"]
+        usecase = LikeUserUsecase(**kwargs)
         result = await usecase.execute(
             LikeUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
         )
@@ -113,14 +120,18 @@ class TestInteractionUsecases:
         uow.chats.add.assert_called_once()
         assert isinstance(uow.matches.add.call_args[0][0], Match)
         assert isinstance(uow.chats.add.call_args[0][0], Chat)
+        assert uow.audit_events.add.await_count == 2
+        audit_events = [call.args[0] for call in uow.audit_events.add.await_args_list]
+        assert {event.event_type for event in audit_events} == {AuditEventType.MATCH}
+        assert {event.owner_user_id for event in audit_events} == {actor.id, target.id}
         created_chat = uow.chats.add.call_args[0][0]
-        usecase._push_notification_service.send_match_notification.assert_awaited_once_with(
+        push_service.send_match_notification.assert_awaited_once_with(
             recipient=target,
             matched_user=actor,
             chat_id=created_chat.id,
         )
-        usecase._push_notification_service.send_like_notification.assert_not_awaited()
-        usecase._ml_service.send_event.assert_awaited_once_with(
+        push_service.send_like_notification.assert_not_awaited()
+        ml_service.send_event.assert_awaited_once_with(
             EventType.LIKE,
             actor.in_bank_id,
             target.in_bank_id,
@@ -134,17 +145,24 @@ class TestInteractionUsecases:
         uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {target.in_bank_id}
         uow.user_actions.get_by_users = AsyncMock(side_effect=[None, None])
 
-        usecase = LikeUserUsecase(**self._make_kwargs(uow))
+        kwargs = self._make_kwargs(uow)
+        push_service = kwargs["push_notification_service"]
+        usecase = LikeUserUsecase(**kwargs)
         result = await usecase.execute(
             LikeUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
         )
 
         assert result.is_match is False
-        usecase._push_notification_service.send_like_notification.assert_awaited_once_with(
+        uow.audit_events.add.assert_awaited_once()
+        saved_event = uow.audit_events.add.await_args.args[0]
+        assert saved_event.event_type == AuditEventType.LIKE_RECEIVED
+        assert saved_event.owner_user_id == target.id
+        assert saved_event.description == f"Пользователь {actor.first_name} {actor.second_name} лайкнул вас."
+        push_service.send_like_notification.assert_awaited_once_with(
             recipient=target,
             liked_by_user=actor,
         )
-        usecase._push_notification_service.send_match_notification.assert_not_awaited()
+        push_service.send_match_notification.assert_not_awaited()
 
     async def test_like_is_idempotent_for_same_action(self) -> None:
         actor = make_user()
@@ -155,7 +173,10 @@ class TestInteractionUsecases:
         uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {target.in_bank_id}
         uow.user_actions.get_by_users.return_value = existing_action
 
-        usecase = LikeUserUsecase(**self._make_kwargs(uow))
+        kwargs = self._make_kwargs(uow)
+        push_service = kwargs["push_notification_service"]
+        ml_service = kwargs["ml_service"]
+        usecase = LikeUserUsecase(**kwargs)
         result = await usecase.execute(
             LikeUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
         )
@@ -163,9 +184,9 @@ class TestInteractionUsecases:
         assert result.is_match is False
         uow.user_actions.upsert.assert_not_called()
         uow.commit.assert_not_called()
-        usecase._push_notification_service.send_like_notification.assert_not_called()
-        usecase._push_notification_service.send_match_notification.assert_not_called()
-        usecase._ml_service.send_event.assert_not_called()
+        push_service.send_like_notification.assert_not_called()
+        push_service.send_match_notification.assert_not_called()
+        ml_service.send_event.assert_not_called()
 
     async def test_dislike_updates_action(self) -> None:
         actor = make_user()
@@ -176,7 +197,9 @@ class TestInteractionUsecases:
         uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {target.in_bank_id}
         uow.user_actions.get_by_users.return_value = existing_action
 
-        usecase = DislikeUserUsecase(**self._make_base_kwargs(uow))
+        kwargs = self._make_base_kwargs(uow)
+        ml_service = kwargs["ml_service"]
+        usecase = DislikeUserUsecase(**kwargs)
         await usecase.execute(
             DislikeUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
         )
@@ -184,7 +207,7 @@ class TestInteractionUsecases:
         uow.user_actions.upsert.assert_called_once()
         saved_action = uow.user_actions.upsert.call_args[0][0]
         assert saved_action.action_type == UserActionType.DISLIKE
-        usecase._ml_service.send_event.assert_awaited_once_with(
+        ml_service.send_event.assert_awaited_once_with(
             EventType.DISLIKE,
             actor.in_bank_id,
             target.in_bank_id,
@@ -199,14 +222,18 @@ class TestInteractionUsecases:
         uow.viewed_profiles.get_viewed_in_bank_ids.return_value = {target.in_bank_id}
         uow.chats.get_by_users.return_value = existing_chat
 
-        usecase = BlockUserUsecase(**self._make_block_kwargs(uow))
+        kwargs = self._make_block_kwargs(uow)
+        ml_service = kwargs["ml_service"]
+        usecase = BlockUserUsecase(**kwargs)
         await usecase.execute(
             BlockUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
         )
 
         assert existing_chat.status == ChatStatus.BLOCKED
+        uow.audit_events.add.assert_awaited_once()
+        assert uow.audit_events.add.await_args.args[0].event_type == AuditEventType.BLOCK
         uow.chats.update.assert_called_once_with(existing_chat)
-        usecase._ml_service.send_event.assert_awaited_once_with(
+        ml_service.send_event.assert_awaited_once_with(
             EventType.BLOCK,
             actor.in_bank_id,
             target.in_bank_id,
@@ -224,7 +251,9 @@ class TestInteractionUsecases:
         uow.user_actions.get_by_users = AsyncMock(side_effect=[existing_action, None])
         uow.chats.get_by_users.return_value = existing_chat
 
-        usecase = UnblockUserUsecase(**self._make_unblock_kwargs(uow))
+        kwargs = self._make_unblock_kwargs(uow)
+        ml_service = kwargs["ml_service"]
+        usecase = UnblockUserUsecase(**kwargs)
         await usecase.execute(
             UnblockUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
         )
@@ -232,9 +261,11 @@ class TestInteractionUsecases:
         uow.user_actions.delete_by_users.assert_called_once()
         assert existing_chat.status == ChatStatus.OPEN
         assert existing_chat.blocked_by_user_id is None
+        uow.audit_events.add.assert_awaited_once()
+        assert uow.audit_events.add.await_args.args[0].event_type == AuditEventType.UNBLOCK
         uow.chats.update.assert_called_once_with(existing_chat)
         uow.commit.assert_called_once()
-        usecase._ml_service.send_event.assert_awaited_once_with(
+        ml_service.send_event.assert_awaited_once_with(
             EventType.UNBLOCK,
             actor.in_bank_id,
             target.in_bank_id,

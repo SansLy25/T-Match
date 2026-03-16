@@ -260,6 +260,7 @@ async def _schema_exists(settings: Settings) -> bool:
                 FROM information_schema.tables
                 WHERE table_schema = 'public'
                   AND table_name IN (
+                    'audit_events',
                     'users',
                     'refresh_tokens',
                     'viewed_profiles',
@@ -275,6 +276,7 @@ async def _schema_exists(settings: Settings) -> bool:
         table_names = {row[0] for row in result}
     await engine.dispose()
     return table_names == {
+        "audit_events",
         "users",
         "refresh_tokens",
         "viewed_profiles",
@@ -293,6 +295,7 @@ async def _reset_db(settings: Settings) -> None:
             text(
                 """
                 TRUNCATE TABLE
+                    audit_events,
                     chat_messages,
                     chats,
                     matches,

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Protocol, Self
 if TYPE_CHECKING:
     from src.domain.chat.interfaces.chat_repository import ChatRepository
     from src.domain.chat.interfaces.message_repository import ChatMessageRepository
+    from src.domain.interaction.interfaces.audit_event_repository import AuditEventRepository
     from src.domain.interaction.interfaces.match_repository import MatchRepository
     from src.domain.interaction.interfaces.user_action_repository import UserActionRepository
     from src.domain.interaction.interfaces.user_report_repository import UserReportRepository
@@ -17,6 +18,7 @@ class UnitOfWork(Protocol):
     users: UserRepository
     refresh_tokens: RefreshTokenRepository
     viewed_profiles: ViewedProfileRepository
+    audit_events: AuditEventRepository
     user_actions: UserActionRepository
     user_reports: UserReportRepository
     matches: MatchRepository

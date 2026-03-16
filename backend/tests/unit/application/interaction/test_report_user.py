@@ -6,8 +6,8 @@ from src.application.commands.interaction.report_user.dto import ReportUserInput
 from src.application.commands.interaction.report_user.handler import ReportUserUsecase
 from src.application.interfaces.ml_service import EventType, MLService
 from src.domain.interaction.exceptions import InvalidInteractionError, UserInteractionRestrictedError
-from src.domain.interaction.enums import ReportReason, UserActionType
-from src.domain.interaction.services import InteractionPolicyService, ReportSafetyService
+from src.domain.interaction.enums import AuditEventType, ReportReason, UserActionType
+from src.domain.interaction.services import AuditEventService, InteractionPolicyService, ReportSafetyService
 from tests.unit.application.fixtures import make_user, mock_uow
 
 pytestmark = pytest.mark.asyncio
@@ -26,6 +26,7 @@ class TestReportUserUsecase:
         usecase = ReportUserUsecase(
             uow=uow,
             ml_service=ml_service,
+            audit_event_service=AuditEventService(),
             interaction_policy=InteractionPolicyService(),
             report_safety=ReportSafetyService(),
             restriction_threshold=5,
@@ -46,6 +47,9 @@ class TestReportUserUsecase:
         uow.user_actions.upsert.assert_called_once()
         saved_action = uow.user_actions.upsert.call_args[0][0]
         assert saved_action.action_type == UserActionType.BLOCK
+        uow.audit_events.add.assert_awaited_once()
+        saved_event = uow.audit_events.add.await_args.args[0]
+        assert saved_event.event_type == AuditEventType.REPORT
         uow.commit.assert_called_once()
         ml_service.send_event.assert_awaited_once_with(
             EventType.REPORT,
@@ -61,6 +65,7 @@ class TestReportUserUsecase:
         usecase = ReportUserUsecase(
             uow=uow,
             ml_service=ml_service,
+            audit_event_service=AuditEventService(),
             interaction_policy=InteractionPolicyService(),
             report_safety=ReportSafetyService(),
             restriction_threshold=5,
@@ -93,6 +98,7 @@ class TestReportUserUsecase:
         usecase = ReportUserUsecase(
             uow=uow,
             ml_service=ml_service,
+            audit_event_service=AuditEventService(),
             interaction_policy=InteractionPolicyService(),
             report_safety=ReportSafetyService(),
             restriction_threshold=5,
@@ -125,6 +131,7 @@ class TestReportUserUsecase:
         usecase = ReportUserUsecase(
             uow=uow,
             ml_service=ml_service,
+            audit_event_service=AuditEventService(),
             interaction_policy=InteractionPolicyService(),
             report_safety=ReportSafetyService(),
             restriction_threshold=5,

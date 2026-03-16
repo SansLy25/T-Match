@@ -14,6 +14,7 @@ from src.domain.user.exceptions import (
 )
 from src.infrastructure.persistence.postgres.repositories.chat import SqlAlchemyChatRepository
 from src.infrastructure.persistence.postgres.repositories.chat_message import SqlAlchemyChatMessageRepository
+from src.infrastructure.persistence.postgres.repositories.audit_event import SqlAlchemyAuditEventRepository
 from src.infrastructure.persistence.postgres.repositories.refresh_token import SqlAlchemyRefreshTokenRepository
 from src.infrastructure.persistence.postgres.repositories.match import SqlAlchemyMatchRepository
 from src.infrastructure.persistence.postgres.repositories.user import SqlAlchemyUserRepository
@@ -69,6 +70,7 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
         self.users = SqlAlchemyUserRepository(self._session)
         self.refresh_tokens = SqlAlchemyRefreshTokenRepository(self._session)
         self.viewed_profiles = SqlAlchemyViewedProfileRepository(self._session)
+        self.audit_events = SqlAlchemyAuditEventRepository(self._session)
         self.user_actions = SqlAlchemyUserActionRepository(self._session)
         self.user_reports = SqlAlchemyUserReportRepository(self._session)
         self.matches = SqlAlchemyMatchRepository(self._session)

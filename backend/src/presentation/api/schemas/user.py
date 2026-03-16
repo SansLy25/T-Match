@@ -33,7 +33,7 @@ class UserLoginSchema(BaseModel):
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "email": "seed.user.001@example.com",
+                "email": "seed.user.0001@example.com",
                 "password": "Password123!",
                 "android_push_token": "fcm-device-token",
             }

@@ -3,7 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from src.domain.interaction.enums import ReportReason
+from src.domain.interaction.enums import AuditEventType, ReportReason
 
 
 class InteractionTargetSchema(BaseModel):
@@ -63,3 +63,10 @@ class IncomingLikeReadSchema(BaseModel):
         description="Ключи фотографий пользователя в файловом хранилище.",
     )
     created_at: datetime = Field(description="Дата и время, когда пользователь поставил лайк.")
+
+
+class AuditEventReadSchema(BaseModel):
+    event_type: AuditEventType = Field(description="Тип события в истории взаимодействий.")
+    title: str = Field(description="Короткое название события для отображения в интерфейсе.")
+    description: str = Field(description="Подробное описание события от лица текущего пользователя.")
+    created_at: datetime = Field(description="Дата и время, когда событие произошло.")

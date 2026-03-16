@@ -14,6 +14,7 @@ from src.application.queries.interaction.list_incoming_likes.interface import (
 from src.application.interfaces.ml_service import MLService
 from src.application.interfaces.push_notification_service import PushNotificationService
 from src.domain.interaction.services import (
+    AuditEventService,
     BlockActionService,
     DislikeActionService,
     InteractionPolicyService,
@@ -37,6 +38,10 @@ class InteractionUseCaseProvider(Provider):
         return ReportSafetyService()
 
     @provide(scope=Scope.APP)
+    def provide_audit_event_service(self) -> AuditEventService:
+        return AuditEventService()
+
+    @provide(scope=Scope.APP)
     def provide_like_action_service(self) -> LikeActionService:
         return LikeActionService()
 
@@ -57,6 +62,7 @@ class InteractionUseCaseProvider(Provider):
         self,
         uow: SqlAlchemyUnitOfWork,
         ml_service: MLService,
+        audit_event_service: AuditEventService,
         interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         like_action_service: LikeActionService,
@@ -66,6 +72,7 @@ class InteractionUseCaseProvider(Provider):
         return LikeUserUsecase(
             uow=uow,
             ml_service=ml_service,
+            audit_event_service=audit_event_service,
             interaction_policy=interaction_policy,
             report_safety=report_safety,
             like_action_service=like_action_service,
@@ -99,6 +106,7 @@ class InteractionUseCaseProvider(Provider):
         self,
         uow: SqlAlchemyUnitOfWork,
         ml_service: MLService,
+        audit_event_service: AuditEventService,
         interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         block_action_service: BlockActionService,
@@ -107,6 +115,7 @@ class InteractionUseCaseProvider(Provider):
         return BlockUserUsecase(
             uow=uow,
             ml_service=ml_service,
+            audit_event_service=audit_event_service,
             interaction_policy=interaction_policy,
             report_safety=report_safety,
             block_action_service=block_action_service,
@@ -119,6 +128,7 @@ class InteractionUseCaseProvider(Provider):
         self,
         uow: SqlAlchemyUnitOfWork,
         ml_service: MLService,
+        audit_event_service: AuditEventService,
         interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         settings: Settings,
@@ -126,6 +136,7 @@ class InteractionUseCaseProvider(Provider):
         return ReportUserUsecase(
             uow=uow,
             ml_service=ml_service,
+            audit_event_service=audit_event_service,
             interaction_policy=interaction_policy,
             report_safety=report_safety,
             restriction_threshold=settings.REPORT_RESTRICTION_THRESHOLD,
@@ -137,6 +148,7 @@ class InteractionUseCaseProvider(Provider):
         self,
         uow: SqlAlchemyUnitOfWork,
         ml_service: MLService,
+        audit_event_service: AuditEventService,
         interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         unblock_action_service: UnblockActionService,
@@ -145,6 +157,7 @@ class InteractionUseCaseProvider(Provider):
         return UnblockUserUsecase(
             uow=uow,
             ml_service=ml_service,
+            audit_event_service=audit_event_service,
             interaction_policy=interaction_policy,
             report_safety=report_safety,
             unblock_action_service=unblock_action_service,

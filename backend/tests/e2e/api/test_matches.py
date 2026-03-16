@@ -356,3 +356,148 @@ def test_incoming_like_disappears_after_report(client, mock_ml_service) -> None:
     assert incoming_likes.status_code == 200
     assert incoming_likes.json() == []
     _ = second_user
+
+
+def test_audit_returns_like_and_match_events(client, mock_ml_service) -> None:
+    mock_ml_service.available = False
+
+    suffix = uuid4().hex[:8]
+    first_email = f"anna.audit.{suffix}@example.com"
+    second_email = f"oleg.audit.{suffix}@example.com"
+
+    first_user = _register_user(
+        client,
+        email=first_email,
+        first_name="Анна",
+        second_name=f"Демо-{suffix}",
+        gender="FEMALE",
+        in_bank_id=f"FEMALE-AUDIT-{suffix}",
+    )
+    second_user = _register_user(
+        client,
+        email=second_email,
+        first_name="Олег",
+        second_name=f"Демо-{suffix}",
+        gender="MALE",
+        in_bank_id=f"MALE-AUDIT-{suffix}",
+    )
+
+    first_token = _login(client, email=first_email)
+    second_token = _login(client, email=second_email)
+
+    feed_response = client.get("/api/v1/recommendations", headers=_auth_headers(first_token))
+    assert feed_response.status_code == 200
+
+    first_like = client.post(
+        "/api/v1/interactions/likes",
+        headers=_auth_headers(first_token),
+        json={"target_user_id": second_user["user"]["id"]},
+    )
+    assert first_like.status_code == 200
+
+    incoming_response = client.get("/api/v1/interactions/incoming_likes", headers=_auth_headers(second_token))
+    assert incoming_response.status_code == 200
+
+    second_like = client.post(
+        "/api/v1/interactions/likes",
+        headers=_auth_headers(second_token),
+        json={"target_user_id": first_user["user"]["id"]},
+    )
+    assert second_like.status_code == 200
+
+    first_audit = client.get("/api/v1/interactions/audit", headers=_auth_headers(first_token))
+    second_audit = client.get("/api/v1/interactions/audit", headers=_auth_headers(second_token))
+    assert first_audit.status_code == 200
+    assert second_audit.status_code == 200
+
+    first_payload = first_audit.json()
+    second_payload = second_audit.json()
+
+    assert first_payload[0]["event_type"] == "MATCH"
+    assert first_payload[0]["title"] == "Произошел мэтч"
+    assert first_payload[0]["description"] == (
+        f"У вас произошёл мэтч с пользователем {second_user['user']['first_name']} "
+        f"{second_user['user']['second_name']}. Чат открыт."
+    )
+
+    assert second_payload[0]["event_type"] == "MATCH"
+    assert second_payload[0]["title"] == "Произошел мэтч"
+    assert second_payload[0]["description"] == (
+        f"У вас произошёл мэтч с пользователем {first_user['user']['first_name']} "
+        f"{first_user['user']['second_name']}. Чат открыт."
+    )
+    assert second_payload[1]["event_type"] == "LIKE_RECEIVED"
+    assert second_payload[1]["title"] == "Вас лайкнули"
+    assert second_payload[1]["description"] == (
+        f"Пользователь {first_user['user']['first_name']} {first_user['user']['second_name']} лайкнул вас."
+    )
+
+
+def test_audit_returns_block_unblock_and_report_events(client, mock_ml_service) -> None:
+    mock_ml_service.available = False
+
+    suffix = uuid4().hex[:8]
+    actor_email = f"anna.audit.actions.{suffix}@example.com"
+    target_email = f"oleg.audit.actions.{suffix}@example.com"
+
+    _register_user(
+        client,
+        email=actor_email,
+        first_name="Анна",
+        second_name=f"Демо-{suffix}",
+        gender="FEMALE",
+        in_bank_id=f"FEMALE-AUDIT-ACT-{suffix}",
+    )
+    target = _register_user(
+        client,
+        email=target_email,
+        first_name="Олег",
+        second_name=f"Демо-{suffix}",
+        gender="MALE",
+        in_bank_id=f"MALE-AUDIT-ACT-{suffix}",
+    )
+
+    actor_token = _login(client, email=actor_email)
+    feed_response = client.get("/api/v1/recommendations", headers=_auth_headers(actor_token))
+    assert feed_response.status_code == 200
+
+    block_response = client.post(
+        "/api/v1/interactions/blocks",
+        headers=_auth_headers(actor_token),
+        json={"target_user_id": target["user"]["id"]},
+    )
+    assert block_response.status_code == 204
+
+    unblock_response = client.post(
+        "/api/v1/interactions/unblocks",
+        headers=_auth_headers(actor_token),
+        json={"target_user_id": target["user"]["id"]},
+    )
+    assert unblock_response.status_code == 204
+
+    report_response = client.post(
+        "/api/v1/interactions/reports",
+        headers=_auth_headers(actor_token),
+        json={
+            "target_user_id": target["user"]["id"],
+            "reason": "SPAM",
+            "comment": "не подходит",
+        },
+    )
+    assert report_response.status_code == 204
+
+    audit_response = client.get("/api/v1/interactions/audit", headers=_auth_headers(actor_token))
+    assert audit_response.status_code == 200
+    payload = audit_response.json()
+
+    assert [item["event_type"] for item in payload[:3]] == ["REPORT", "UNBLOCK", "BLOCK"]
+    assert [item["title"] for item in payload[:3]] == ["Жалоба", "Разблок пользователя", "Блок пользователя"]
+    assert payload[0]["description"] == (
+        f"Вы пожаловались на пользователя {target['user']['first_name']} {target['user']['second_name']}."
+    )
+    assert payload[1]["description"] == (
+        f"Вы разблокировали пользователя {target['user']['first_name']} {target['user']['second_name']}."
+    )
+    assert payload[2]["description"] == (
+        f"Вы заблокировали пользователя {target['user']['first_name']} {target['user']['second_name']}."
+    )

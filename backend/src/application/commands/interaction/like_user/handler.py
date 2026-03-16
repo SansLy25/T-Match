@@ -2,7 +2,7 @@ from src.application.commands.interaction.common import BaseActionUseCase
 from src.application.commands.interaction.like_user.dto import LikeUserInput, LikeUserOutput
 from src.application.interfaces.ml_service import EventType, MLService
 from src.application.interfaces.push_notification_service import PushNotificationService
-from src.domain.interaction.services import LikeActionService
+from src.domain.interaction.services import AuditEventService, LikeActionService
 from src.domain.user.entities.user import User
 from src.domain.user.value_objects.user_id import UserId
 
@@ -11,12 +11,14 @@ class LikeUserUsecase(BaseActionUseCase):
     def __init__(
         self,
         *,
+        audit_event_service: AuditEventService,
         like_action_service: LikeActionService,
         ml_service: MLService,
         push_notification_service: PushNotificationService,
         **kwargs,
     ) -> None:
         super().__init__(ml_service=ml_service, **kwargs)
+        self._audit_event_service = audit_event_service
         self._like_action_service = like_action_service
         self._push_notification_service = push_notification_service
 
@@ -36,6 +38,28 @@ class LikeUserUsecase(BaseActionUseCase):
                 actor_user_id=actor_user_id,
                 target_user_id=target_user_id,
             )
+            actor_name = f"{context.actor.first_name} {context.actor.second_name}"
+            target_name = f"{context.target.first_name} {context.target.second_name}"
+            if result.created_match is not None:
+                await self._uow.audit_events.add(
+                    self._audit_event_service.build_match_event(
+                        owner_user_id=actor_user_id,
+                        other_user_name=target_name,
+                    )
+                )
+                await self._uow.audit_events.add(
+                    self._audit_event_service.build_match_event(
+                        owner_user_id=target_user_id,
+                        other_user_name=actor_name,
+                    )
+                )
+            elif result.action_changed:
+                await self._uow.audit_events.add(
+                    self._audit_event_service.build_like_received_event(
+                        owner_user_id=target_user_id,
+                        actor_name=actor_name,
+                    )
+                )
             if result.action_changed:
                 await self._uow.commit()
 
