@@ -30,6 +30,7 @@ class FirebasePushNotificationService(PushNotificationService):
         *,
         recipient: User,
         liked_by_user: User,
+        user_id: UUID,
     ) -> None:
         if not recipient.android_push_token:
             logger.info(
@@ -46,6 +47,7 @@ class FirebasePushNotificationService(PushNotificationService):
             ),
             data={
                 "type": "like_received",
+                "user_id": str(user_id),
                 "liked_by_user_id": str(liked_by_user.id.value),
                 "liked_by_user_first_name": liked_by_user.first_name,
             },
@@ -69,6 +71,7 @@ class FirebasePushNotificationService(PushNotificationService):
         recipient: User,
         matched_user: User,
         chat_id: UUID,
+        user_id: UUID,
     ) -> None:
         if not recipient.android_push_token:
             logger.info(
@@ -85,6 +88,7 @@ class FirebasePushNotificationService(PushNotificationService):
             ),
             data={
                 "type": "match",
+                "user_id": str(user_id),
                 "chat_id": str(chat_id),
                 "matched_user_id": str(matched_user.id.value),
                 "matched_user_first_name": matched_user.first_name,
@@ -110,6 +114,7 @@ class FirebasePushNotificationService(PushNotificationService):
         recipient: User,
         sender: User,
         chat_id: UUID,
+        user_id: UUID,
         text: str,
     ) -> None:
         if not recipient.android_push_token:
@@ -129,6 +134,7 @@ class FirebasePushNotificationService(PushNotificationService):
             data={
                 "type": "message_received",
                 "chat_id": str(chat_id),
+                "user_id": str(user_id),
                 "sender_user_id": str(sender.id.value),
                 "sender_first_name": sender.first_name,
             },
@@ -166,13 +172,14 @@ class NoOpPushNotificationService(PushNotificationService):
         *,
         recipient: User,
         liked_by_user: User,
+        user_id: UUID,
     ) -> None:
         logger.info(
             "Skipping like notification because Firebase is disabled: recipient_user_id=%s liked_by_user_id=%s",
             recipient.id.value,
             liked_by_user.id.value,
         )
-        _ = (recipient, liked_by_user)
+        _ = (recipient, liked_by_user, user_id)
 
     @override
     async def send_match_notification(
@@ -181,6 +188,7 @@ class NoOpPushNotificationService(PushNotificationService):
         recipient: User,
         matched_user: User,
         chat_id: UUID,
+        user_id: UUID,
     ) -> None:
         logger.info(
             "Skipping match notification because Firebase is disabled: recipient_user_id=%s matched_user_id=%s chat_id=%s",
@@ -188,7 +196,7 @@ class NoOpPushNotificationService(PushNotificationService):
             matched_user.id.value,
             chat_id,
         )
-        _ = (recipient, matched_user, chat_id)
+        _ = (recipient, matched_user, chat_id, user_id)
 
     @override
     async def send_message_received_notification(
@@ -197,6 +205,7 @@ class NoOpPushNotificationService(PushNotificationService):
         recipient: User,
         sender: User,
         chat_id: UUID,
+        user_id: UUID,
         text: str,
     ) -> None:
         logger.info(
@@ -205,4 +214,4 @@ class NoOpPushNotificationService(PushNotificationService):
             sender.id.value,
             chat_id,
         )
-        _ = (recipient, sender, chat_id, text)
+        _ = (recipient, sender, chat_id, user_id, text)

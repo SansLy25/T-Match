@@ -81,11 +81,13 @@ class LikeUserUsecase(BaseActionUseCase):
                 recipient=target,
                 matched_user=actor,
                 chat_id=result.chat.id,
+                user_id=actor.id.value,
             )
         elif result.action_changed:
             await self._push_notification_service.send_like_notification(
                 recipient=target,
                 liked_by_user=actor,
+                user_id=actor.id.value,
             )
 
         return LikeUserOutput(

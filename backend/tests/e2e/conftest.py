@@ -130,6 +130,7 @@ class MockPushNotificationService(PushNotificationService):
         *,
         recipient: User,
         liked_by_user: User,
+        user_id: UUID,
     ) -> None:
         self.like_calls.append(
             LikePushCall(
@@ -144,6 +145,7 @@ class MockPushNotificationService(PushNotificationService):
         recipient: User,
         matched_user: User,
         chat_id: UUID,
+        user_id: UUID,
     ) -> None:
         self.match_calls.append(
             MatchPushCall(
@@ -159,6 +161,7 @@ class MockPushNotificationService(PushNotificationService):
         recipient: User,
         sender: User,
         chat_id: UUID,
+        user_id: UUID,
         text: str,
     ) -> None:
         self.message_received_calls.append(

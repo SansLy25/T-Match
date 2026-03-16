@@ -11,6 +11,7 @@ class PushNotificationService(Protocol):
         *,
         recipient: User,
         liked_by_user: User,
+        user_id: UUID,
     ) -> None: ...
 
     async def send_match_notification(
@@ -19,6 +20,7 @@ class PushNotificationService(Protocol):
         recipient: User,
         matched_user: User,
         chat_id: UUID,
+        user_id: UUID,
     ) -> None: ...
 
     async def send_message_received_notification(
@@ -27,5 +29,6 @@ class PushNotificationService(Protocol):
         recipient: User,
         sender: User,
         chat_id: UUID,
+        user_id: UUID,
         text: str,
     ) -> None: ...

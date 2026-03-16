@@ -129,6 +129,7 @@ class TestInteractionUsecases:
             recipient=target,
             matched_user=actor,
             chat_id=created_chat.id,
+            user_id=actor.id.value,
         )
         push_service.send_like_notification.assert_not_awaited()
         ml_service.send_event.assert_awaited_once_with(
@@ -161,6 +162,7 @@ class TestInteractionUsecases:
         push_service.send_like_notification.assert_awaited_once_with(
             recipient=target,
             liked_by_user=actor,
+            user_id=actor.id.value,
         )
         push_service.send_match_notification.assert_not_awaited()
 

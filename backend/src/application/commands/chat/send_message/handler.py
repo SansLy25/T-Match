@@ -61,6 +61,7 @@ class SendChatMessageUsecase(BaseChatActionUsecase):
             recipient=recipient,
             sender=sender,
             chat_id=dto.chat_id,
+            user_id=sender.id.value,
             text=dto.text,
         )
         await self._ml_service.send_event(
