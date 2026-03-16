@@ -21,3 +21,15 @@ datasources:
       postgresVersion: 1600
     secureJsonData:
       password: ${POSTGRES_PASSWORD}
+
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    basicAuth: false
+    jsonData:
+      graphiteVersion: "1.1"
+      tlsAuth: false
+      tlsAuthWithCACert: false
+    version: 1
+    editable: true

@@ -18,6 +18,7 @@ from src.presentation.api.error_handlers import (
 )
 from src.presentation.api.exceptions import BaseError
 from src.presentation.api.routes.v1 import v1_router
+from prometheus_fastapi_instrumentator import Instrumentator
 
 logging.basicConfig(
     level=logging.INFO,
@@ -36,6 +37,8 @@ def create_app(container: AsyncContainer) -> FastAPI:
         yield
 
     application = FastAPI(root_path="/api", debug=True, lifespan=lifespan)
+
+    Instrumentator().instrument(application).expose(application, include_in_schema=False)
 
     application.add_exception_handler(BaseError, base_error_handler)  # pyright: ignore[reportArgumentType]
     application.add_exception_handler(BaseDomainError, domain_error_handler)  # pyright: ignore[reportArgumentType]
