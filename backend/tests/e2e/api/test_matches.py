@@ -225,8 +225,8 @@ def test_like_requires_target_to_be_shown_in_feed(client, mock_ml_service) -> No
         json={"target_user_id": target["user"]["id"]},
     )
 
-    assert response.status_code == 400
-    assert response.json()["message"] == "User can interact only with a profile that was already shown in the feed"
+    assert response.status_code == 200
+    assert response.json()["is_match"] is False
 
 
 def test_like_rejects_self_interaction(client, mock_ml_service) -> None:

@@ -23,7 +23,6 @@ from src.domain.interaction.services import (
     AuditEventService,
     BlockActionService,
     DislikeActionService,
-    InteractionPolicyService,
     LikeActionService,
     ReportSafetyService,
     UnblockActionService,
@@ -44,7 +43,6 @@ class TestInteractionUsecases:
         return {
             "uow": uow,
             "audit_event_service": AuditEventService(),
-            "interaction_policy": InteractionPolicyService(),
             "report_safety": ReportSafetyService(),
             "like_action_service": LikeActionService(),
             "ml_service": ml_service,
@@ -58,7 +56,6 @@ class TestInteractionUsecases:
         ml_service.send_event = AsyncMock()
         return {
             "uow": uow,
-            "interaction_policy": InteractionPolicyService(),
             "report_safety": ReportSafetyService(),
             "dislike_action_service": DislikeActionService(),
             "ml_service": ml_service,
@@ -72,7 +69,6 @@ class TestInteractionUsecases:
         return {
             "uow": uow,
             "audit_event_service": AuditEventService(),
-            "interaction_policy": InteractionPolicyService(),
             "report_safety": ReportSafetyService(),
             "block_action_service": BlockActionService(),
             "ml_service": ml_service,
@@ -86,7 +82,6 @@ class TestInteractionUsecases:
         return {
             "uow": uow,
             "audit_event_service": AuditEventService(),
-            "interaction_policy": InteractionPolicyService(),
             "report_safety": ReportSafetyService(),
             "unblock_action_service": UnblockActionService(),
             "ml_service": ml_service,
@@ -272,23 +267,6 @@ class TestInteractionUsecases:
             actor.in_bank_id,
             target.in_bank_id,
         )
-
-    async def test_like_rejects_target_that_was_not_seen_in_feed(self) -> None:
-        actor = make_user()
-        target = make_user(email="target@example.com", in_bank_id="999")
-        uow = mock_uow()
-        uow.users.get_by_id = AsyncMock(side_effect=[actor, target])
-        uow.viewed_profiles.get_viewed_in_bank_ids.return_value = set()
-
-        usecase = LikeUserUsecase(**self._make_kwargs(uow))
-
-        with pytest.raises(InvalidInteractionError):
-            await usecase.execute(
-                LikeUserInput(actor_user_id=actor.id.value, target_user_id=target.id.value)
-            )
-
-        uow.user_actions.upsert.assert_not_called()
-        uow.commit.assert_not_called()
 
     async def test_block_is_idempotent_for_same_action(self) -> None:
         actor = make_user()

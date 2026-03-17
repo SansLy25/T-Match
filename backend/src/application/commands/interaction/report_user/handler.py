@@ -4,7 +4,8 @@ from src.application.interfaces.uow import UnitOfWork
 from src.domain.interaction.entities.user_action import UserAction
 from src.domain.interaction.entities.user_report import UserReport
 from src.domain.interaction.enums import UserActionType
-from src.domain.interaction.services import AuditEventService, InteractionPolicyService, ReportSafetyService
+from src.domain.interaction.services import AuditEventService, ReportSafetyService
+from src.domain.interaction.exceptions import InvalidInteractionError
 from src.domain.user.exceptions import UserNotFoundError
 from src.domain.user.value_objects.user_id import UserId
 
@@ -15,7 +16,6 @@ class ReportUserUsecase:
         uow: UnitOfWork,
         ml_service: MLService,
         audit_event_service: AuditEventService,
-        interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         restriction_threshold: int,
         restriction_window_minutes: int,
@@ -23,7 +23,6 @@ class ReportUserUsecase:
         self._uow = uow
         self._ml_service = ml_service
         self._audit_event_service = audit_event_service
-        self._interaction_policy = interaction_policy
         self._report_safety = report_safety
         self._restriction_threshold = restriction_threshold
         self._restriction_window_minutes = restriction_window_minutes
@@ -31,6 +30,9 @@ class ReportUserUsecase:
     async def execute(self, dto: ReportUserInput) -> None:
         reporter_user_id = UserId(dto.reporter_user_id)
         target_user_id = UserId(dto.target_user_id)
+
+        if reporter_user_id == target_user_id:
+            raise InvalidInteractionError("User cannot interact with themselves")
 
         async with self._uow as uow:
             reporter = await uow.users.get_by_id(reporter_user_id)
@@ -42,12 +44,6 @@ class ReportUserUsecase:
             if target is None:
                 msg = "Target user not found"
                 raise UserNotFoundError(msg)
-
-            seen_in_bank_ids = await uow.viewed_profiles.get_viewed_in_bank_ids(reporter_user_id)
-            self._interaction_policy.ensure_target_was_seen(
-                target_in_bank_id=target.in_bank_id,
-                seen_in_bank_ids=seen_in_bank_ids,
-            )
 
             await self._report_safety.ensure_user_is_not_banned_by_reports(
                 user_reports=uow.user_reports,

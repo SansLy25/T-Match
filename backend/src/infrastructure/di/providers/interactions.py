@@ -17,7 +17,6 @@ from src.domain.interaction.services import (
     AuditEventService,
     BlockActionService,
     DislikeActionService,
-    InteractionPolicyService,
     LikeActionService,
     ReportSafetyService,
     UnblockActionService,
@@ -28,10 +27,6 @@ from src.infrastructure.persistence.postgres.uow import SqlAlchemyUnitOfWork
 
 class InteractionUseCaseProvider(Provider):
     scope = Scope.REQUEST
-
-    @provide(scope=Scope.APP)
-    def provide_interaction_policy(self) -> InteractionPolicyService:
-        return InteractionPolicyService()
 
     @provide(scope=Scope.APP)
     def provide_report_safety(self) -> ReportSafetyService:
@@ -63,7 +58,6 @@ class InteractionUseCaseProvider(Provider):
         uow: SqlAlchemyUnitOfWork,
         ml_service: MLService,
         audit_event_service: AuditEventService,
-        interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         like_action_service: LikeActionService,
         push_notification_service: PushNotificationService,
@@ -73,7 +67,6 @@ class InteractionUseCaseProvider(Provider):
             uow=uow,
             ml_service=ml_service,
             audit_event_service=audit_event_service,
-            interaction_policy=interaction_policy,
             report_safety=report_safety,
             like_action_service=like_action_service,
             push_notification_service=push_notification_service,
@@ -86,7 +79,6 @@ class InteractionUseCaseProvider(Provider):
         self,
         uow: SqlAlchemyUnitOfWork,
         ml_service: MLService,
-        interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         dislike_action_service: DislikeActionService,
         settings: Settings,
@@ -94,7 +86,6 @@ class InteractionUseCaseProvider(Provider):
         return DislikeUserUsecase(
             uow=uow,
             ml_service=ml_service,
-            interaction_policy=interaction_policy,
             report_safety=report_safety,
             dislike_action_service=dislike_action_service,
             restriction_threshold=settings.REPORT_RESTRICTION_THRESHOLD,
@@ -107,7 +98,6 @@ class InteractionUseCaseProvider(Provider):
         uow: SqlAlchemyUnitOfWork,
         ml_service: MLService,
         audit_event_service: AuditEventService,
-        interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         block_action_service: BlockActionService,
         settings: Settings,
@@ -116,7 +106,6 @@ class InteractionUseCaseProvider(Provider):
             uow=uow,
             ml_service=ml_service,
             audit_event_service=audit_event_service,
-            interaction_policy=interaction_policy,
             report_safety=report_safety,
             block_action_service=block_action_service,
             restriction_threshold=settings.REPORT_RESTRICTION_THRESHOLD,
@@ -129,7 +118,6 @@ class InteractionUseCaseProvider(Provider):
         uow: SqlAlchemyUnitOfWork,
         ml_service: MLService,
         audit_event_service: AuditEventService,
-        interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         settings: Settings,
     ) -> ReportUserUsecase:
@@ -137,7 +125,6 @@ class InteractionUseCaseProvider(Provider):
             uow=uow,
             ml_service=ml_service,
             audit_event_service=audit_event_service,
-            interaction_policy=interaction_policy,
             report_safety=report_safety,
             restriction_threshold=settings.REPORT_RESTRICTION_THRESHOLD,
             restriction_window_minutes=settings.REPORT_RESTRICTION_WINDOW_MINUTES,
@@ -149,7 +136,6 @@ class InteractionUseCaseProvider(Provider):
         uow: SqlAlchemyUnitOfWork,
         ml_service: MLService,
         audit_event_service: AuditEventService,
-        interaction_policy: InteractionPolicyService,
         report_safety: ReportSafetyService,
         unblock_action_service: UnblockActionService,
         settings: Settings,
@@ -158,7 +144,6 @@ class InteractionUseCaseProvider(Provider):
             uow=uow,
             ml_service=ml_service,
             audit_event_service=audit_event_service,
-            interaction_policy=interaction_policy,
             report_safety=report_safety,
             unblock_action_service=unblock_action_service,
             restriction_threshold=settings.REPORT_RESTRICTION_THRESHOLD,
